@@ -1,16 +1,7 @@
 /** Generators for `MdEditor`'s exposed `insert(generator)` API — used to drive the custom
  * toolbar in `MarkdownEditor.vue` instead of the library's built-in (and much wider) toolbar. */
 
-/** md-editor-v3 semantics: `deviationStart` is measured from the START of the inserted text,
- * `deviationEnd` from its END (0 = up to the end, negative = back off). */
-export interface InsertResult {
-  targetValue: string
-  select?: boolean
-  deviationStart?: number
-  deviationEnd?: number
-}
-
-export type InsertGenerator = (selectedText: string) => InsertResult
+import type { InsertGenerator } from '../models/markdown-toolbar.models'
 
 function wrapSelection(before: string, after: string, placeholder: string): InsertGenerator {
   return (selectedText) => {

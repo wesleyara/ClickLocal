@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import DOMPurify from 'dompurify'
-import { MdPreview } from 'md-editor-v3'
 import type { UploadImgCallBack } from 'md-editor-v3'
-import 'md-editor-v3/lib/style.css'
-import '~/utils/mdEditorConfig'
+import { MarkdownView } from '~/lib/markdown-editor'
 
 const colorMode = useColorMode()
+const { preferences: editorPreferences } = useEditorPreferences()
 
 const props = defineProps<{ cardId: number | null, boardId: number }>()
 const emit = defineEmits<{ close: [] }>()
@@ -104,6 +103,17 @@ watch(() => card.value?.id, () => {
   descriptionDraft.value = card.value?.description ?? ''
   descriptionDirty.value = false
   editingTitle.value = false
+})
+
+// Remote change (other tab, MCP, sync): refetch the open card without clobbering unsaved edits.
+const remoteTick = useRemoteChangeTick()
+watch(remoteTick, async () => {
+  if (!props.cardId || savingDescription.value) return
+  await Promise.all([refreshCard(false), refreshActivity()])
+})
+
+watch(() => card.value?.description, (description) => {
+  if (!descriptionDirty.value) descriptionDraft.value = description ?? ''
 })
 
 function onDescriptionChange(value: string) {
@@ -401,11 +411,11 @@ watch(commentsTab, async (tab) => {
           </div>
 
           <div
-            class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5"
+            class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)] lg:gap-9 px-4 sm:px-6 py-4 sm:py-5"
             @click="onMarkdownClick"
           >
-            <div class="flex flex-col gap-8 lg:grid lg:grid-cols-3 lg:gap-9 lg:items-start">
-              <div class="flex flex-col gap-8 lg:col-span-2 lg:min-w-0">
+            <div class="flex flex-col gap-8 lg:contents">
+              <div class="flex flex-col gap-8 lg:col-span-2 lg:min-w-0 lg:min-h-0 lg:h-full lg:overflow-y-auto lg:pr-2 lg:pb-2">
                 <div class="flex flex-col gap-2">
                   <div class="flex items-center justify-between">
                     <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">Description</span>
@@ -529,7 +539,7 @@ watch(commentsTab, async (tab) => {
                       <div
                         v-for="comment in card.comments"
                         :key="comment.id"
-                        class="group flex flex-col gap-1.5"
+                        class="anim-in group flex flex-col gap-1.5"
                       >
                         <div class="flex items-center justify-between">
                           <span class="flex items-center gap-2 text-[11px] text-muted">
@@ -564,14 +574,11 @@ watch(commentsTab, async (tab) => {
                           </div>
                         </div>
                         <ClientOnly>
-                          <MdPreview
+                          <MarkdownView
                             :model-value="comment.body"
-                            language="en-US"
-                            preview-theme="default"
+                            language="pt-BR"
+                            :preview-theme="editorPreferences.previewTheme"
                             :theme="colorMode.value === 'dark' ? 'dark' : 'light'"
-                            class="text-[13px]"
-                            :no-img-zoom-in="true"
-                            :show-code-row-number="true"
                           />
                         </ClientOnly>
                       </div>
@@ -604,7 +611,7 @@ watch(commentsTab, async (tab) => {
                 </div>
               </div>
 
-              <div class="flex flex-col gap-8 lg:col-span-1 lg:sticky lg:top-0">
+              <div class="flex flex-col gap-8 lg:col-span-1 lg:min-h-0 lg:h-full lg:overflow-y-auto lg:pr-2 lg:pb-2">
                 <TagPicker
                   :assigned-tags="card.tags"
                   :board-tags="boardTags"

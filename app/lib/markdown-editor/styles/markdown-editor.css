@@ -1,0 +1,1051 @@
+/* Tokens visuais do editor. Sobrescreva no seu app para casar com o seu design system, ex.:
+ *   .mde-root { --mde-radius: 4px; --mde-accent: #16a34a; } */
+.mde-root {
+  --mde-bg: #ffffff;
+  --mde-bg-elevated: #f4f4f5;
+  --mde-bg-hover: #e4e4e7;
+  --mde-border: #e4e4e7;
+  --mde-text: #18181b;
+  --mde-text-muted: #71717a;
+  --mde-active-bg: #18181b;
+  --mde-active-text: #ffffff;
+  --mde-accent: #16a34a;
+  --mde-radius: 6px;
+  --mde-font: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mde-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mde-z: 1000;
+
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mde-font);
+  color: var(--mde-text);
+}
+
+.mde-root.mde-dark {
+  --mde-bg: #18181b;
+  --mde-bg-elevated: #27272a;
+  --mde-bg-hover: #3f3f46;
+  --mde-border: #3f3f46;
+  --mde-text: #fafafa;
+  --mde-text-muted: #a1a1aa;
+  --mde-active-bg: #fafafa;
+  --mde-active-text: #18181b;
+}
+
+.mde-root *,
+.mde-root *::before,
+.mde-root *::after {
+  box-sizing: border-box;
+}
+
+/* Apps costumam fixar `font-family` direto em p, div, span, h1… (seletores de elemento), o que
+ * venceria a herança. Aqui tudo herda: a raiz usa `--mde-font`, o preview `--mde-prose-font` e o
+ * código `--mde-mono` (regras mais específicas abaixo). */
+.mde-root *,
+.mde-view * {
+  font-family: inherit;
+}
+
+/* ---------- toolbar ---------- */
+.mde-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--mde-border);
+  border-top-left-radius: var(--mde-radius);
+  border-top-right-radius: var(--mde-radius);
+  background: color-mix(in srgb, var(--mde-bg-elevated) 60%, transparent);
+}
+
+.mde-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.mde-toolbar-group--end {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.mde-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--mde-border);
+}
+
+.mde-label {
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--mde-text-muted);
+}
+
+/* ---------- botões ---------- */
+.mde-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--mde-radius);
+  background: transparent;
+  color: var(--mde-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  justify-content: center;
+}
+
+.mde-btn:hover {
+  background: var(--mde-bg-hover);
+}
+
+.mde-btn:focus-visible {
+  outline: 2px solid var(--mde-accent);
+  outline-offset: 1px;
+}
+
+.mde-btn--active,
+.mde-btn--active:hover {
+  background: var(--mde-active-bg);
+  color: var(--mde-active-text);
+}
+
+.mde-btn--soft {
+  height: 32px;
+  min-width: 32px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.mde-btn--soft:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.mde-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.mde-icon--sm {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- dropdown ---------- */
+.mde-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.mde-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: calc(var(--mde-z) + 1);
+  min-width: 160px;
+  padding: 4px;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--mde-border);
+  border-radius: var(--mde-radius);
+  background: var(--mde-bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.mde-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: calc(var(--mde-radius) - 2px);
+  background: transparent;
+  color: var(--mde-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mde-menu-item:hover,
+.mde-menu-item:focus-visible {
+  outline: none;
+  background: var(--mde-bg-elevated);
+}
+
+.mde-menu-item .mde-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--mde-text-muted);
+}
+
+.mde-menu > li {
+  position: relative;
+}
+
+.mde-submenu {
+  top: -5px;
+  left: calc(100% + 2px);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.mde-menu-item .mde-menu-item-chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+
+/* ---------- editor / preview ---------- */
+.mde-root .md-editor.mde-surface {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.mde-preview {
+  padding: 8px 12px;
+  border: 1px solid var(--mde-border);
+  border-top: 0;
+  border-bottom-left-radius: var(--mde-radius);
+  border-bottom-right-radius: var(--mde-radius);
+}
+
+/* O md-editor-v3 aplica `overflow: visible` direto na raiz do MdPreview (mesma especificidade da
+ * nossa classe e carregado depois), então conteúdo longo vazaria da altura fixa em vez de rolar. */
+.mde-root .md-editor-previewOnly.mde-scroll {
+  overflow-y: auto !important;
+}
+
+.mde-root .md-editor-preview img,
+.mde-view .md-editor-preview img {
+  cursor: zoom-in;
+}
+
+/* ---------- tela cheia (editor completo) ---------- */
+.mde-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mde-z);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 24px;
+  background: var(--mde-bg);
+  color: var(--mde-text);
+}
+
+.mde-fullscreen > .mde-root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* `height="100%"` (ou tela cheia): a raiz ocupa o pai inteiro e editor/preview ficam com o espaço
+ * que sobra abaixo da toolbar, rolando por dentro em vez de crescer com o conteúdo. */
+.mde-fill {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+.mde-fill > .md-editor,
+.mde-fill > .mde-preview,
+.mde-expanded > .md-editor,
+.mde-expanded > .mde-preview {
+  flex: 1;
+  min-height: 0;
+  height: auto !important;
+}
+
+/* Área de edição em JetBrains Mono (o tamanho vem de `editorSettings.fontSize`). */
+.mde-root .md-editor .cm-editor,
+.mde-root .md-editor .cm-scroller,
+.mde-root .md-editor .cm-content,
+.mde-root .md-editor .cm-gutters {
+  font-family: var(--mde-mono);
+  font-variant-ligatures: none;
+}
+
+.mde-root .md-editor .cm-content {
+  line-height: 1.7;
+}
+
+/* A caixa ocupa a largura toda; o texto fica numa coluna legível. */
+.mde-expanded .cm-content,
+.mde-expanded .md-editor-preview {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto !important;
+}
+
+@media (max-width: 640px) {
+  .mde-fullscreen {
+    padding: 8px 16px;
+  }
+}
+
+/* ---------- lightbox ---------- */
+.mde-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--mde-z) + 10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.9);
+  user-select: none;
+}
+
+.mde-lightbox-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.mde-lightbox img {
+  max-width: 90vw;
+  max-height: 90vh;
+  transition: transform 100ms ease-out;
+}
+
+/* ---------- ajustes de markdown ----------
+ * O md-editor-v3 traz o github-markdown-css escopado em `.md-editor-preview`, mas resets globais
+ * (ex.: o preflight do Tailwind) zeram list-style / font-weight e ganham pela ordem de carregamento,
+ * então listas e negrito viram texto puro. Restauramos só essas duas propriedades — `revert` em
+ * border/margin/padding voltaria além dos estilos de tabela/blockquote da própria lib. */
+:where(.md-editor-preview) :where(ul, ol) {
+  list-style: revert;
+  padding-left: 1.5em;
+}
+
+:where(.md-editor-preview) :where(strong, b) {
+  font-weight: 600;
+}
+
+/* ---------- admonitions (`!!! note Título … !!!`) ----------
+ * O md-editor-v3 gera `.md-editor-admonition.md-editor-admonition-<tipo>` mas não traz estilo para
+ * eles. Usado pelo `calloutsPlugin`; qualquer outro tipo cai no visual de "note". */
+.md-editor-preview .md-editor-admonition {
+  --mde-adm: #2563eb;
+  margin: 1em 0;
+  padding: 8px 14px;
+  border-left: 4px solid var(--mde-adm);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mde-adm) 9%, transparent);
+}
+
+.md-editor-preview .md-editor-admonition > :last-child {
+  margin-bottom: 0;
+}
+
+.md-editor-preview .md-editor-admonition-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: var(--mde-adm);
+}
+
+.md-editor-preview .md-editor-admonition-tip { --mde-adm: #16a34a; }
+.md-editor-preview .md-editor-admonition-warning,
+.md-editor-preview .md-editor-admonition-caution { --mde-adm: #d97706; }
+.md-editor-preview .md-editor-admonition-danger,
+.md-editor-preview .md-editor-admonition-error { --mde-adm: #dc2626; }
+
+/* ---------- diálogos (editor de tabela) ---------- */
+.mde-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--mde-z) + 5);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.6);
+}
+
+.mde-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 480px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--mde-border);
+  border-radius: calc(var(--mde-radius) + 4px);
+  background: var(--mde-bg);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.4);
+}
+
+.mde-dialog--wide {
+  width: 870px;
+  height: 90vh;
+}
+
+.mde-dialog-header,
+.mde-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.mde-dialog-header {
+  border-bottom: 1px solid var(--mde-border);
+}
+
+.mde-dialog-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--mde-border);
+}
+
+.mde-dialog-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mde-dialog-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+
+.mde-dialog .mde-btn {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.mde-dialog .mde-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mde-btn--outline {
+  border: 1px solid var(--mde-border);
+}
+
+.mde-btn--primary,
+.mde-btn--primary:hover {
+  background: var(--mde-active-bg);
+  color: var(--mde-active-text);
+}
+
+.mde-counters {
+  display: flex;
+  gap: 16px;
+}
+
+.mde-counter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.mde-counter-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mde-dialog .mde-counter-controls .mde-btn {
+  min-width: 24px;
+  padding: 0;
+}
+
+.mde-counter-value {
+  min-width: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mde-table-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mde-table-grid th,
+.mde-table-grid td {
+  min-width: 90px;
+  padding: 0;
+  border: 1px solid var(--mde-border);
+}
+
+.mde-table-grid th {
+  background: var(--mde-bg-elevated);
+}
+
+.mde-cell {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mde-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.mde-cell:focus {
+  background: var(--mde-bg-hover);
+}
+
+.mde-cell--header {
+  font-weight: 600;
+}
+
+/* ---------- preview no estilo do visualizador de Markdown do Claude ----------
+ * Texto sans em coluna legível, tons neutros quentes, títulos sem sublinhado, código em JetBrains
+ * Mono com fundo suave e cabeçalho discreto (sem as "bolinhas" de janela do md-editor). */
+.mde-root,
+.mde-view {
+  /* `.mde-view` (só leitura) não passa por `.mde-root`, então herda os tokens de fonte daqui. */
+  --mde-font: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --mde-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* "Anthropic Serif" é usada quando instalada na máquina; senão, Source Serif 4 (Google Fonts). */
+  --mde-prose-font: "Anthropic Serif", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mde-prose-text: #3d3d3a;
+  --mde-prose-heading: #141413;
+  --mde-prose-muted: #73726c;
+  --mde-prose-border: #e8e6dc;
+  --mde-prose-subtle-bg: #f5f4ed;
+  --mde-prose-link: #2c63c9;
+  --mde-prose-inline-code: #1a8042;
+  --mde-prose-inline-code-bg: #f4f4f5;
+  --mde-prose-table-border: #ebebeb;
+  --mde-prose-table-head-bg: #f3f3f3;
+  --mde-prose-table-head-border: #e0e0e0;
+  --mde-prose-table-text: #181818;
+  --mde-prose-code-bg: #fafafa;
+  --mde-prose-code-head-bg: #f3f3f3;
+  --mde-prose-mark: #fcefc7;
+}
+
+.mde-root.mde-dark,
+.md-editor-dark .mde-view,
+.mde-view:has(.md-editor-dark) {
+  --mde-prose-text: #c2c0b6;
+  --mde-prose-heading: #faf9f5;
+  --mde-prose-muted: #9c9a92;
+  --mde-prose-border: #3e3e38;
+  --mde-prose-subtle-bg: #2a2a27;
+  --mde-prose-link: #7aa7f5;
+  --mde-prose-inline-code: #4ade80;
+  --mde-prose-inline-code-bg: #27272a;
+  --mde-prose-table-border: #3f3f46;
+  --mde-prose-table-head-bg: #27272a;
+  --mde-prose-table-head-border: #52525b;
+  --mde-prose-table-text: #f4f4f5;
+  --mde-prose-code-bg: #0d1117;
+  --mde-prose-code-head-bg: #161b22;
+  --mde-prose-mark: #5c4a17;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview {
+  --md-theme-color: var(--mde-prose-text);
+  --md-theme-link-color: var(--mde-prose-link);
+  --md-theme-link-hover-color: var(--mde-prose-link);
+  --md-theme-border-color: var(--mde-prose-border);
+  --md-theme-border-color-inset: var(--mde-prose-border);
+  --md-theme-bg-color-inset: var(--mde-prose-subtle-bg);
+  --md-theme-color-hover: var(--mde-prose-subtle-bg);
+  --md-theme-table-stripe-color: transparent;
+  --md-theme-code-inline-color: var(--mde-prose-inline-code);
+  --md-theme-code-inline-bg-color: var(--mde-prose-inline-code-bg);
+  --md-theme-code-inline-radius: 4px;
+  --md-theme-code-block-color: var(--mde-prose-heading);
+  --md-theme-code-block-bg-color: var(--mde-prose-code-bg);
+  --md-theme-code-before-bg-color: var(--mde-prose-code-bg);
+  --md-theme-code-block-radius: 10px;
+  --md-theme-quote-border: 3px solid var(--mde-prose-border);
+  --md-theme-quote-bg-color: transparent;
+
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 24px 32px 48px;
+  color: var(--mde-prose-text);
+  font-family: var(--mde-prose-font);
+  font-size: 16px;
+  line-height: 1.7;
+  letter-spacing: -0.003em;
+  /* O md-editor usa `word-break: break-all` (corta no meio da palavra). Aqui a quebra é nos espaços;
+   * só uma palavra maior que a linha (ex.: URL longa) é partida. */
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview * {
+  word-break: inherit;
+}
+
+/* Texto corrido justificado, com hifenização no idioma do editor (`lang` no preview) para evitar
+ * espaços largos entre as palavras. Títulos, tabelas e código ficam alinhados à esquerda. */
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :is(p, li, blockquote) {
+  text-align: justify;
+  hyphens: auto;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview > :first-child {
+  margin-top: 0;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.6em 0 0.5em;
+  padding: 0;
+  border: 0;
+  color: var(--mde-prose-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview h1 { font-size: 1.75em; font-weight: 700; }
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview h2 { font-size: 1.375em; }
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview h3 { font-size: 1.15em; }
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :is(h4, h5, h6) { font-size: 1em; }
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :is(h5, h6) { color: var(--mde-prose-muted); }
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview p {
+  margin: 0 0 1em;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :is(strong, b) {
+  color: var(--mde-prose-heading);
+  font-weight: 600;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview a {
+  display: inline;
+  color: var(--mde-prose-link);
+  line-height: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  border: 0;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview a:hover {
+  text-decoration-color: currentColor;
+  border: 0;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :is(ul, ol) {
+  margin: 0 0 1em;
+  padding-left: 1.6em;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview li {
+  margin: 0.3em 0;
+  line-height: inherit;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview li::marker {
+  color: var(--mde-prose-muted);
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview li.task-list-item {
+  list-style: none;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview li.task-list-item input[type="checkbox"] {
+  margin: 0 0.5em 0 -1.4em;
+  vertical-align: -1px;
+  accent-color: var(--mde-prose-heading);
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview blockquote {
+  margin: 1.2em 0;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid var(--mde-prose-border);
+  background: transparent;
+  color: var(--mde-prose-muted);
+  line-height: inherit;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview hr {
+  height: 0;
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--mde-prose-border);
+  background: transparent;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview mark {
+  padding: 0 0.15em;
+  border-radius: 3px;
+  background: var(--mde-prose-mark);
+  color: inherit;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview img {
+  border-radius: 8px;
+}
+
+/* código inline */
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview :not(pre) > code {
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background: var(--mde-prose-inline-code-bg);
+  color: var(--mde-prose-inline-code);
+  font-family: var(--mde-mono);
+  font-size: 0.85em;
+  line-height: inherit;
+}
+
+/* blocos de código */
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code {
+  margin: 1.2em 0;
+  overflow: hidden;
+  border: 1px solid var(--mde-prose-table-border);
+  border-radius: 10px;
+  background: var(--mde-prose-code-bg);
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-code-head {
+  position: static;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--mde-prose-table-border);
+  background: var(--mde-prose-code-head-bg);
+  color: var(--mde-prose-muted);
+  font-family: var(--mde-mono);
+  font-size: 12px;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview details.md-editor-code:not([open]) .md-editor-code-head {
+  border-bottom: 0;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-code-flag {
+  display: none;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-code-action {
+  flex: 1;
+  gap: 12px;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-code-action > * {
+  margin: 0;
+  line-height: 34px;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-code-lang {
+  margin-right: auto;
+  font-family: var(--mde-mono);
+  text-transform: lowercase;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-copy-button:hover,
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code .md-editor-collapse-tips:hover {
+  color: var(--mde-prose-heading);
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code pre code,
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-code pre code.hljs {
+  padding: 14px 16px;
+  border-radius: 0;
+  background: var(--mde-prose-code-bg);
+  font-family: var(--mde-mono);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* tabelas: caixa com borda e cantos arredondados, cabeçalho cinza, linhas separadas por filetes */
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table {
+  display: table;
+  width: 100%;
+  margin: 1.2em 0;
+  overflow: hidden;
+  border: 1px solid var(--mde-prose-table-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  color: var(--mde-prose-table-text);
+  font-size: 0.9375em;
+  line-height: 1.5;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table tr {
+  border: 0;
+  background: transparent;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table tr :is(th, td) {
+  padding: 8px 16px;
+  border: 0;
+  text-align: left;
+  /* O md-editor quebra no meio da palavra (`break-all`); aqui só nos espaços. */
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table th {
+  background: var(--mde-prose-table-head-bg);
+  border-bottom: 1px solid var(--mde-prose-table-head-border);
+  color: var(--mde-prose-table-text);
+  font-weight: 600;
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table tbody tr + tr td {
+  border-top: 1px solid var(--mde-prose-table-border);
+}
+
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table tbody tr:hover,
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview table tbody tr:nth-child(n) {
+  background: transparent;
+}
+
+/* ---------- mermaid ----------
+ * Os diagramas usam só o visual do próprio mermaid. As propriedades herdáveis que o tema "claude"
+ * põe no texto (justificado, hifenização, espaçamento entre letras, entrelinha) não podem chegar
+ * aos rótulos dele, que o mermaid mede e posiciona contando com os valores padrão. */
+:is(.mde-root, .mde-view) .md-editor .md-editor-preview .md-editor-mermaid,
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview .md-editor-mermaid :is(p, li, span, div) {
+  letter-spacing: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-align: inherit;
+}
+
+/* ---------- hero (frontmatter no topo, ver plugins/hero.ts) ----------
+ * Vale em qualquer tema do preview; as cores vêm dos tokens do tema "claude" quando ele está ativo. */
+.md-editor .md-editor-preview header.mde-hero {
+  margin: 0 0 2.2em;
+  padding: 0.4em 0 1.6em;
+  border-bottom: 1px solid var(--mde-prose-border, #e4e4e7);
+  text-align: left;
+}
+
+.md-editor .md-editor-preview header.mde-hero div.mde-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.md-editor .md-editor-preview header.mde-hero :is(.mde-hero-status, .mde-hero-version, .mde-hero-tag) {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-family: var(--mde-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.md-editor .md-editor-preview header.mde-hero .mde-hero-status {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.md-editor .md-editor-preview header.mde-hero .mde-hero-status--draft,
+.md-editor .md-editor-preview header.mde-hero .mde-hero-status--other { background: #f4f4f5; color: #52525b; }
+.md-editor .md-editor-preview header.mde-hero .mde-hero-status--review { background: #fef3c7; color: #a16207; }
+.md-editor .md-editor-preview header.mde-hero .mde-hero-status--final { background: #dcfce7; color: #1a8042; }
+
+.md-editor .md-editor-preview header.mde-hero .mde-hero-version {
+  border: 1px solid var(--mde-prose-border, #e4e4e7);
+  color: var(--mde-prose-muted, #71717a);
+}
+
+.md-editor .md-editor-preview header.mde-hero h1.mde-hero-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--mde-prose-heading, inherit);
+  font-size: 2.3em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-align: left;
+}
+
+.md-editor .md-editor-preview header.mde-hero p.mde-hero-subtitle {
+  margin: 0.55em 0 0;
+  color: var(--mde-prose-muted, #71717a);
+  font-size: 1.2em;
+  line-height: 1.45;
+  text-align: left;
+  hyphens: manual;
+}
+
+.md-editor .md-editor-preview header.mde-hero p.mde-hero-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 1.2em 0 0;
+  color: var(--mde-prose-muted, #71717a);
+  font-family: var(--mde-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.md-editor .md-editor-preview header.mde-hero .mde-hero-dot {
+  margin: 0 0.6em;
+  opacity: 0.6;
+}
+
+.md-editor .md-editor-preview header.mde-hero div.mde-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.md-editor .md-editor-preview header.mde-hero .mde-hero-tag {
+  background: var(--mde-prose-inline-code-bg, #f4f4f5);
+  color: var(--mde-prose-text, #3f3f46);
+}
+
+.md-editor .md-editor-preview header.mde-hero .mde-hero-tag::before {
+  content: "#";
+  margin-right: 1px;
+  opacity: 0.5;
+}
+
+.mde-dark .md-editor .md-editor-preview header.mde-hero .mde-hero-status--draft,
+.mde-dark .md-editor .md-editor-preview header.mde-hero .mde-hero-status--other { background: #27272a; color: #d4d4d8; }
+.mde-dark .md-editor .md-editor-preview header.mde-hero .mde-hero-status--review { background: #422006; color: #fcd34d; }
+.mde-dark .md-editor .md-editor-preview header.mde-hero .mde-hero-status--final { background: #052e16; color: #4ade80; }
+
+/* ---------- realce de sintaxe do tema "claude" ----------
+ * Paleta clara/escura no estilo do GitHub, sobre o fundo neutro dos blocos de código; substitui o
+ * "atom one" injetado em setup.ts só neste tema. */
+.mde-claude {
+  --mde-syn-text: #1f2328;
+  --mde-syn-comment: #6e7781;
+  --mde-syn-keyword: #cf222e;
+  --mde-syn-string: #0a3069;
+  --mde-syn-number: #0550ae;
+  --mde-syn-function: #8250df;
+  --mde-syn-type: #953800;
+  --mde-syn-variable: #24292f;
+  --mde-syn-attr: #0550ae;
+  --mde-syn-tag: #116329;
+  --mde-syn-regexp: #116329;
+  --mde-syn-meta: #6639ba;
+  --mde-syn-added: #116329;
+  --mde-syn-added-bg: #dafbe1;
+  --mde-syn-removed: #82071e;
+  --mde-syn-removed-bg: #ffebe9;
+}
+
+.mde-claude.mde-dark,
+.mde-view.mde-claude:has(.md-editor-dark) {
+  --mde-syn-text: #e6edf3;
+  --mde-syn-comment: #8b949e;
+  --mde-syn-keyword: #ff7b72;
+  --mde-syn-string: #a5d6ff;
+  --mde-syn-number: #79c0ff;
+  --mde-syn-function: #d2a8ff;
+  --mde-syn-type: #ffa657;
+  --mde-syn-variable: #e6edf3;
+  --mde-syn-attr: #79c0ff;
+  --mde-syn-tag: #7ee787;
+  --mde-syn-regexp: #7ee787;
+  --mde-syn-meta: #d2a8ff;
+  --mde-syn-added: #aff5b4;
+  --mde-syn-added-bg: #033a16;
+  --mde-syn-removed: #ffdcd7;
+  --mde-syn-removed-bg: #67060c;
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code pre code,
+.mde-claude .md-editor .md-editor-preview .md-editor-code pre code .md-editor-code-block,
+.mde-claude .md-editor .md-editor-preview .md-editor-code pre code .hljs {
+  color: var(--mde-syn-text);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-comment, .hljs-quote) {
+  color: var(--mde-syn-comment);
+  font-style: italic;
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-template-tag) {
+  color: var(--mde-syn-keyword);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-string, .hljs-meta .hljs-string, .hljs-char.escape_) {
+  color: var(--mde-syn-string);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-attr, .hljs-attribute, .hljs-selector-attr, .hljs-selector-pseudo) {
+  color: var(--mde-syn-number);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-title, .hljs-title.function_, .hljs-section) {
+  color: var(--mde-syn-function);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-type, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-built_in) {
+  color: var(--mde-syn-type);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-variable, .hljs-template-variable, .hljs-params, .hljs-property) {
+  color: var(--mde-syn-variable);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-name, .hljs-tag, .hljs-selector-id, .hljs-selector-class) {
+  color: var(--mde-syn-tag);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code .hljs-regexp {
+  color: var(--mde-syn-regexp);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-meta, .hljs-meta .hljs-keyword) {
+  color: var(--mde-syn-meta);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code .hljs-addition {
+  background: var(--mde-syn-added-bg);
+  color: var(--mde-syn-added);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code .hljs-deletion {
+  background: var(--mde-syn-removed-bg);
+  color: var(--mde-syn-removed);
+}
+
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-emphasis) { font-style: italic; }
+.mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-strong) { font-weight: 600; }

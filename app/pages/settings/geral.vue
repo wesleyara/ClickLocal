@@ -1,7 +1,27 @@
 <script setup lang="ts">
 import type { AppSettings } from '~~/server/utils/settings'
+import { MARKDOWN_EDITOR_PREVIEW_THEMES, MarkdownView } from '~/lib/markdown-editor'
 
 const toast = useToast()
+
+const { preferences: editorPreferences, update: updateEditor, reset: resetEditor } = useEditorPreferences()
+const previewThemes = MARKDOWN_EDITOR_PREVIEW_THEMES.map(value => ({
+  value,
+  label: value === 'claude' ? 'Claude (padrão)' : value
+}))
+const sampleMarkdown = `# Título
+Texto com **negrito**, *itálico* e \`código inline\`.
+
+> Uma citação
+
+- [x] Item feito
+- [ ] Item pendente
+
+\`\`\`ts
+const total = items.reduce((sum, i) => sum + i.hours, 0)
+\`\`\`
+`
+const colorMode = useColorMode()
 
 const { data: settings, pending } = await useFetch<AppSettings>('/api/settings')
 
@@ -76,6 +96,86 @@ async function handleSave() {
           :loading="saving"
           :disabled="!dirty"
           @click="handleSave"
+        />
+      </div>
+    </div>
+
+    <div class="bg-default border border-default rounded-2xl p-5 flex flex-col gap-4">
+      <div>
+        <h2 class="text-[15px] font-extrabold">
+          Editor e preview
+        </h2>
+        <p class="text-[12px] text-muted mt-0.5">
+          Vale para descrições e comentários. Fica salvo só neste navegador.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[12px] font-bold text-muted">Tema do preview</label>
+        <USelect
+          :model-value="editorPreferences.previewTheme"
+          :items="previewThemes"
+          class="max-w-56"
+          @update:model-value="updateEditor({ previewTheme: $event })"
+        />
+      </div>
+
+      <div class="flex flex-wrap gap-6">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[12px] font-bold text-muted">Tamanho da fonte (px)</label>
+          <UInputNumber
+            :model-value="editorPreferences.fontSize"
+            :min="10"
+            :max="24"
+            class="w-32"
+            @update:model-value="updateEditor({ fontSize: $event ?? 14 })"
+          />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[12px] font-bold text-muted">Tabulação (espaços)</label>
+          <UInputNumber
+            :model-value="editorPreferences.tabSize"
+            :min="1"
+            :max="8"
+            class="w-32"
+            @update:model-value="updateEditor({ tabSize: $event ?? 2 })"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-6">
+        <USwitch
+          :model-value="editorPreferences.wordWrap"
+          label="Quebra de linha"
+          @update:model-value="updateEditor({ wordWrap: $event })"
+        />
+        <USwitch
+          :model-value="editorPreferences.lineNumbers"
+          label="Números de linha"
+          @update:model-value="updateEditor({ lineNumbers: $event })"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-[12px] font-bold text-muted">Pré-visualização</label>
+        <div class="border border-default rounded-lg p-4 bg-default">
+          <ClientOnly>
+            <MarkdownView
+              :model-value="sampleMarkdown"
+              language="pt-BR"
+              :preview-theme="editorPreferences.previewTheme"
+              :theme="colorMode.value === 'dark' ? 'dark' : 'light'"
+            />
+          </ClientOnly>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <UButton
+          label="Restaurar padrão"
+          color="neutral"
+          variant="ghost"
+          @click="resetEditor"
         />
       </div>
     </div>
