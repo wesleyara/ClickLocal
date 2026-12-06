@@ -85,6 +85,8 @@ export const mcpToolGroups: McpToolGroup[] = [
     title: 'Horas',
     tools: [
       { name: 'clicklocal_list_time_entries', params: 'cardId', description: 'Lista os registros de tempo' },
+      { name: 'clicklocal_start_timer', params: 'cardId, stopOthers?', description: 'Inicia o timer do card (aparece ao vivo no board). Só um roda por vez: com outro ativo falha, salvo stopOthers' },
+      { name: 'clicklocal_stop_timer', params: 'cardId', description: 'Para o timer em andamento do card e grava a duração' },
       { name: 'clicklocal_log_time_entry', params: 'cardId, startedAt, durationMs, note?', description: 'Registra horas. startedAt é ISO 8601 e durationMs está em milissegundos' },
       { name: 'clicklocal_delete_time_entry', params: 'cardId, timeEntryId', description: 'Exclui o registro. Falha se já foi enviado ao ADO' },
       { name: 'clicklocal_update_time_entry', params: 'cardId, timeEntryId, startedAt?, durationMs?, note?', description: 'Edita o registro. Falha se já foi enviado ao ADO' }

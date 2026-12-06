@@ -20,14 +20,6 @@ function formatDuration(ms: number) {
   return `${h}:${m}:${s}`
 }
 
-function formatTotal(ms: number) {
-  const totalMinutes = Math.round(ms / 60000)
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  if (h === 0) return `${m}m`
-  return `${h}h ${m}m`
-}
-
 const addingManual = ref(false)
 const manualDate = ref('')
 const manualHours = ref('')
@@ -62,7 +54,7 @@ async function submitManual() {
 <template>
   <div class="flex flex-col gap-3">
     <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">
-      Time tracked &middot; {{ formatTotal(totalMs) }}
+      Time tracked &middot; {{ formatElapsed(totalMs) }}
     </span>
 
     <p
@@ -171,39 +163,50 @@ async function submitManual() {
       v-if="entries.length"
       class="flex flex-col gap-2 border-t border-default pt-3"
     >
-      <div
-        v-for="entry in entries"
-        :key="entry.id"
-        class="group flex items-center justify-between text-[12.5px]"
-      >
-        <div class="flex items-center gap-2 text-default">
-          <UIcon
-            :name="entry.source === 'manual' ? 'i-lucide-pencil' : 'i-lucide-clock'"
-            class="size-3 text-muted"
-          />
-          <span>{{ new Date(entry.startedAt).toLocaleString() }}</span>
-          <span
-            v-if="entry.note"
-            class="text-muted"
-          >&middot; {{ entry.note }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="font-semibold">{{ entry.durationMs !== null ? formatTotal(entry.durationMs) : '—' }}</span>
-          <UIcon
-            v-if="entry.adoPushedAt"
-            name="i-lucide-lock"
-            class="size-3 text-muted"
-            title="Já enviado ao Azure DevOps"
-          />
-          <UButton
-            v-else
-            icon="i-lucide-x"
-            size="xs"
-            color="neutral"
-            variant="ghost"
-            class="opacity-0 group-hover:opacity-100"
-            @click="removeEntry(entry.id)"
-          />
+      <div class="flex flex-col gap-1">
+        <div
+          v-for="entry in entries"
+          :key="entry.id"
+          class="anim-in group flex items-start justify-between gap-3 rounded-lg px-2 py-1.5 -mx-2 hover:bg-muted/60 transition-colors"
+        >
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div class="size-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-px">
+              <UIcon
+                :name="entry.source === 'manual' ? 'i-lucide-pencil' : 'i-lucide-timer'"
+                class="size-3"
+              />
+            </div>
+            <div class="min-w-0 flex flex-col">
+              <span class="text-[12.5px] text-default leading-tight">{{ new Date(entry.startedAt).toLocaleString() }}</span>
+              <span
+                v-if="entry.note"
+                class="text-[12px] text-muted leading-snug break-words line-clamp-3"
+                :title="entry.note"
+              >{{ entry.note }}</span>
+              <span
+                v-else-if="entry.endedAt === null"
+                class="text-[11.5px] text-primary font-semibold"
+              >Em andamento</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[12.5px] font-semibold tabular-nums whitespace-nowrap">{{ entry.durationMs !== null ? formatElapsed(entry.durationMs) : '—' }}</span>
+            <UIcon
+              v-if="entry.adoPushedAt"
+              name="i-lucide-lock"
+              class="size-3 text-muted"
+              title="Já enviado ao Azure DevOps"
+            />
+            <UButton
+              v-else
+              icon="i-lucide-x"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              class="opacity-0 group-hover:opacity-100 -me-1"
+              @click="removeEntry(entry.id)"
+            />
+          </div>
         </div>
       </div>
     </div>

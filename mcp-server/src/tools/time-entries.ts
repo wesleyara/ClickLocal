@@ -26,6 +26,57 @@ export function registerTimeEntryTools(server: McpServer) {
   )
 
   server.registerTool(
+    'clicklocal_start_timer',
+    {
+      title: 'Iniciar timer',
+      description: 'Inicia o timer de um card (o tempo corre no servidor e aparece ao vivo no board). Só um timer roda por vez: se já houver outro, falha com conflito, a menos que stopOthers seja true.',
+      inputSchema: {
+        cardId: z.number().int().positive().describe('ID do card'),
+        stopOthers: z.boolean().optional().describe('Se true, para qualquer timer em andamento (inclusive de outro card) antes de iniciar. Padrão: false')
+      }
+    },
+    async ({ cardId, stopOthers }) => {
+      try {
+        await assertCardAllowed(cardId)
+        const entry = await apiFetch(`/cards/${cardId}/time-entries`, {
+          method: 'POST',
+          body: JSON.stringify({ source: 'timer', stopOthers: stopOthers === true })
+        })
+        return { content: [{ type: 'text', text: JSON.stringify(entry, null, 2) }] }
+      } catch (err) {
+        return toToolError(err)
+      }
+    }
+  )
+
+  server.registerTool(
+    'clicklocal_stop_timer',
+    {
+      title: 'Parar timer',
+      description: 'Para o timer em andamento do card e grava a duração. Falha se o card não tiver timer rodando.',
+      inputSchema: {
+        cardId: z.number().int().positive().describe('ID do card cujo timer deve ser parado')
+      }
+    },
+    async ({ cardId }) => {
+      try {
+        await assertCardAllowed(cardId)
+        const running = await apiFetch<{ id: number, card: { id: number } } | null>('/time-entries/running')
+        if (!running || running.card.id !== cardId) {
+          throw new Error(`O card ${cardId} não tem timer em andamento.`)
+        }
+        const entry = await apiFetch(`/time-entries/${running.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ stop: true })
+        })
+        return { content: [{ type: 'text', text: JSON.stringify(entry, null, 2) }] }
+      } catch (err) {
+        return toToolError(err)
+      }
+    }
+  )
+
+  server.registerTool(
     'clicklocal_log_time_entry',
     {
       title: 'Registrar horas',

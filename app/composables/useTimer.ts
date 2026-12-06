@@ -86,6 +86,11 @@ export function useTimer(cardId: Ref<number | null>, cardTitle?: Ref<string | un
   }
 
   watch(cardId, refresh, { immediate: true })
+
+  // started/stopped elsewhere (e.g. by an agent through the MCP): resync from the server
+  const remoteTick = useRemoteChangeTick()
+  watch(remoteTick, () => refresh().catch(() => {}))
+
   onUnmounted(stopTicking)
 
   async function start() {

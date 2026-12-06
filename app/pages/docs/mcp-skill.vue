@@ -2,7 +2,7 @@
 // § stands in for a backtick so the template can live inside a JS template literal.
 const skillTemplate = `---
 name: clicklocal-task
-description: Executa uma task rastreada no board ClickLocal "<NOME DO BOARD>" (tools clicklocal_*). Use sempre que o pedido citar "task", "tarefa", "card" ou um número de item (ex.: "faça a 506"), ou pedir para implementar, corrigir, continuar, checar ou fechar algo rastreado no board. Obrigatório: o card reflete o andamento do trabalho do começo ao fim (coluna, se o board tiver uma adequada, e comentário). Uma task sem o card atualizado NÃO está concluída.
+description: Executa uma task rastreada no board ClickLocal "<NOME DO BOARD>" (tools clicklocal_*). Use sempre que o pedido citar "task", "tarefa", "card" ou um número de item (ex.: "faça a 506"), ou pedir para implementar, corrigir, continuar, checar ou fechar algo rastreado no board. Obrigatório: o card reflete o andamento do trabalho do começo ao fim (coluna, se o board tiver uma adequada, e comentário). O tempo gasto é medido com o timer do card. Uma task sem o card atualizado e sem o timer parado NÃO está concluída.
 ---
 
 # Executar uma task via ClickLocal
@@ -24,6 +24,8 @@ pequena, que o usuário não as mencione ou que você esteja com pressa:
    não terminou.
 4. Se a tarefa for interrompida, falhar ou ficar bloqueada, o card **também** é
    atualizado (comentário + coluna). Parar em silêncio não é opção.
+5. **O tempo é sempre medido**: o timer do card roda enquanto você trabalha nele e
+   **nunca** pode ficar rodando ao encerrar o turno (ver "Tempo gasto").
 
 ## 0. Localizar o board
 
@@ -51,11 +53,35 @@ registre a decisão no comentário final, não em silêncio.
 
 Antes de tocar em código, atualize o card para mostrar que o trabalho começou:
 
+- inicie o timer do card (veja "Tempo gasto"), depois de mover o card;
 - se houver coluna de andamento, mova-o para ela:
   §clicklocal_update_card({ cardId, columnId: <id da coluna de andamento> })§, e
   confira que o §columnId§ mudou de fato (se falhou, repita);
 - se não houver, ou se o card já estiver nela, adicione um comentário curto
   (§clicklocal_add_comment§) dizendo que o trabalho começou e qual é o plano.
+
+## Tempo gasto
+
+O timer mede o tempo real de trabalho no card. Ele roda no servidor e aparece ao vivo
+no board. Só um timer roda por vez em todo o ClickLocal.
+
+- **Iniciar:** logo depois de sinalizar o início (passo 2), chame
+  §clicklocal_start_timer({ cardId })§.
+- **Pausar:** pare o timer (§clicklocal_stop_timer({ cardId })§) sempre que o trabalho
+  parar de verdade: ao fazer uma pergunta ao usuário e esperar a resposta, ao ficar
+  bloqueado por algo externo, ou antes de qualquer espera longa. Tempo ocioso não é
+  tempo de trabalho.
+- **Retomar:** ao voltar a trabalhar no card, chame §clicklocal_start_timer§ de novo.
+  Cada trecho vira um registro de tempo próprio, e o total do card é a soma deles.
+- **Parar:** em **todo** encerramento (concluído, validação, bloqueio ou falha), pare o
+  timer **antes** de responder ao usuário. Nunca termine o turno com timer rodando.
+- **Conflito:** se §start_timer§ falhar por já haver outro timer rodando, **não** use
+  §stopOthers§ (pode ser o timer de uma pessoa trabalhando em outro card). Anote a hora
+  de início (§date -u +%Y-%m-%dT%H:%M:%SZ§) e, ao final, registre o trecho com
+  §clicklocal_log_time_entry({ cardId, startedAt, durationMs, note })§.
+- Para subtarefas (cards filhos), o tempo vai no card em que o trabalho foi feito.
+- Se o card pertencer ao Azure DevOps e a tool recusar, siga sem timer e diga isso no
+  comentário final.
 
 ## 3. Implementar
 
@@ -73,6 +99,7 @@ por item, extraindo critérios verificáveis da descrição.
 
 ## 5. Fechar
 
+0. **Pare o timer** (§clicklocal_stop_timer§) antes de qualquer outra coisa deste passo.
 1. **Sempre** deixe o card na coluna que corresponde ao resultado, se o board tiver
    uma. Nunca o deixe como "em andamento" ao terminar:
    - tudo verificado de fato: coluna de concluído (ex.: **Done**);
@@ -85,7 +112,8 @@ por item, extraindo critérios verificáveis da descrição.
    - arquivos-chave tocados;
    - como foi validado;
    - decisões de escopo tomadas por conta própria;
-   - pendências explícitas. Nunca finja que algo foi verificado sem ter sido.
+   - pendências explícitas. Nunca finja que algo foi verificado sem ter sido;
+   - o tempo gasto nesta rodada (some os trechos de §clicklocal_list_time_entries§).
 3. Se surgir algo fora do escopo, mencione ao relatar ou crie um card novo
    (§clicklocal_create_card§) na coluna de backlog ou de bugs, se existir.
 4. **Confira o resultado**: chame §clicklocal_get_card§ e verifique que a coluna é a
@@ -96,14 +124,15 @@ por item, extraindo critérios verificáveis da descrição.
 - [ ] O card foi para a coluna do resultado (quando o board tem uma) ou o estado ficou claro no comentário?
 - [ ] Existe um comentário novo no card com mudanças, validação e pendências?
 - [ ] Conferi com §clicklocal_get_card§ depois de atualizar?
+- [ ] O timer foi parado e o tempo registrado (§clicklocal_list_time_entries§ mostra o trecho)?
 
 Se algum item estiver sem marcar, faça-o agora, antes da resposta final.
 
 ## Card bloqueado
 
 Se o card depende de algo ainda não pronto, pare e diga qual é o bloqueio antes de
-implementar pela metade. Registre-o num comentário e deixe o card na coluna em que
-faz sentido, não como "em andamento".
+implementar pela metade. Registre-o num comentário, **pare o timer** e deixe o card na
+coluna em que faz sentido, não como "em andamento".
 `.replaceAll('§', '`')
 
 const commentTemplate = `**Sintoma:** a lista de cards não atualizava após mover para outra coluna.
@@ -112,16 +141,19 @@ const commentTemplate = `**Sintoma:** a lista de cards não atualizava após mov
 
 **Validação:** lint, typecheck e testes passando; conferido item a item no card.
 **Decisões de escopo:** mantive o cache; só corrigi a invalidação.
-**Pendências:** verificação visual em dispositivo real.`.replaceAll('§', '`')
+**Pendências:** verificação visual em dispositivo real.
+**Tempo:** 1h12 (2 trechos).`.replaceAll('§', '`')
 
 const flow = `flowchart LR
-  T[Não iniciado] -->|ler card e sinalizar início| P[Em andamento]
+  T[Não iniciado] -->|ler card, sinalizar início e iniciar timer| P[Em andamento]
+  P -.->|pergunta ao usuário ou espera: pausar timer| P
   P -->|implementar e validar| Q{Verificado de fato?}
   Q -->|sim| D[Concluído]
   Q -->|falta verificação| X[Validação]
-  P -->|bloqueio| B[Comentar e tirar de andamento]
-  D --> C[Comentário obrigatório]
-  X --> C`
+  P -->|bloqueio| B[Parar timer, comentar e tirar de andamento]
+  D --> S[Parar timer]
+  X --> S
+  S --> C[Comentário obrigatório]`
 </script>
 
 <template>
@@ -132,6 +164,10 @@ const flow = `flowchart LR
       faça isso <strong>sempre do mesmo jeito</strong> é uma <strong>skill</strong>: um arquivo de instruções que ensina o
       agente a tratar "a task 12" como o card 12 do ClickLocal, do começo ao fim.
     </p>
+    <p>
+      O board atualiza <strong>ao vivo</strong>: cards, colunas, comentários e status alterados pelo agente aparecem na tela
+      na hora, sem precisar de F5.
+    </p>
 
     <h2>O que a skill garante</h2>
     <ul>
@@ -141,6 +177,7 @@ const flow = `flowchart LR
       <li>Ao terminar, o card vai para a <strong>coluna certa</strong> (se existir) e recebe um <strong>comentário obrigatório</strong> com o que foi feito.</li>
       <li>A task <strong>só conta como concluída</strong> depois de o card ser atualizado e conferido, inclusive se parar por um bloqueio.</li>
       <li>Verificação que o ambiente não consegue fazer vai para a coluna de validação (ex.: Testing), nunca para concluído.</li>
+      <li>O <strong>tempo gasto é medido</strong>: timer iniciado ao começar, pausado ao esperar o usuário ou um bloqueio, retomado ao voltar e <strong>sempre parado</strong> antes de encerrar o turno.</li>
       <li>Trabalho fora do escopo vira um <strong>card novo</strong>, não uma alteração silenciosa.</li>
     </ul>
 
@@ -182,6 +219,7 @@ const flow = `flowchart LR
           <tr><td>Localizar board e colunas</td><td><code>clicklocal_list_boards</code>, <code>clicklocal_get_board</code></td></tr>
           <tr><td>Ler o card</td><td><code>clicklocal_get_card</code>, <code>clicklocal_list_cards</code>, <code>clicklocal_list_comments</code></td></tr>
           <tr><td>Começar e fechar</td><td><code>clicklocal_update_card</code> (com <code>columnId</code>)</td></tr>
+          <tr><td>Medir o tempo</td><td><code>clicklocal_start_timer</code>, <code>clicklocal_stop_timer</code>, <code>clicklocal_list_time_entries</code>, <code>clicklocal_log_time_entry</code> (fallback)</td></tr>
           <tr><td>Registrar o que foi feito</td><td><code>clicklocal_add_comment</code></td></tr>
           <tr><td>Trabalho fora do escopo</td><td><code>clicklocal_create_card</code></td></tr>
         </tbody>

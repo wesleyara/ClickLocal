@@ -7,13 +7,6 @@ const VISIBLE_LIMIT = 5
 const showAll = ref(false)
 const visibleEntries = computed(() => showAll.value ? props.entries : props.entries.slice(0, VISIBLE_LIMIT))
 
-function formatDuration(ms: number) {
-  const totalMinutes = Math.round(ms / 60000)
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  return h === 0 ? `${m}m` : `${h}h ${m}m`
-}
-
 function describe(entry: ActivityEntry): { icon: string, text: string } {
   const payload = entry.payload ?? {}
 
@@ -51,7 +44,7 @@ function describe(entry: ActivityEntry): { icon: string, text: string } {
     case 'time_entry_added':
       return {
         icon: 'i-lucide-clock',
-        text: `Logged ${formatDuration(payload.durationMs as number)}${payload.source === 'manual' ? ' manually' : ''}`
+        text: `Logged ${formatElapsed(payload.durationMs as number)}${payload.source === 'manual' ? ' manually' : ''}`
       }
     default:
       return { icon: 'i-lucide-circle', text: entry.eventType }
@@ -77,7 +70,7 @@ function describe(entry: ActivityEntry): { icon: string, text: string } {
       <div
         v-for="entry in visibleEntries"
         :key="entry.id"
-        class="flex gap-2.5"
+        class="anim-in flex gap-2.5"
       >
         <div class="size-[22px] rounded-md bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
           <UIcon

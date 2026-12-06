@@ -138,6 +138,8 @@ Isso evita que um agente externo interfira na sincronização com o Azure DevOps
 | Tool | Descrição |
 |---|---|
 | `clicklocal_list_time_entries` | Lista registros de tempo de um card |
+| `clicklocal_start_timer` | Inicia o timer de um card (só um por vez) |
+| `clicklocal_stop_timer` | Para o timer do card e grava a duração |
 | `clicklocal_log_time_entry` | Registra horas manualmente |
 | `clicklocal_delete_time_entry` | Exclui um registro de tempo |
 | `clicklocal_update_time_entry` | Edita início/duração/anotação de um registro |
