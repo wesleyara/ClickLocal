@@ -38,11 +38,11 @@ const groups = computed(() => [
       color="neutral"
       variant="outline"
       size="sm"
-      class="text-muted"
+      class="text-muted whitespace-nowrap"
       @click="open = true"
     >
-      <span class="hidden sm:inline">Jump to board</span>
-      <span class="hidden sm:flex items-center gap-1">
+      <span class="hidden md:inline">Ir para board</span>
+      <span class="hidden lg:flex items-center gap-1">
         <UKbd value="meta" />
         <UKbd value="K" />
       </span>

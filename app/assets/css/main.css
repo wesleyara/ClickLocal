@@ -1,8 +1,94 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+/* Self-hosted (npm) so the app keeps working offline, like Recursive for the diagrams. */
+@import "@fontsource-variable/jetbrains-mono";
 
 @theme static {
   --font-sans: 'Manrope', sans-serif;
+  /* Tailwind's preflight also points code/kbd/pre/samp at --font-mono, so this covers them too. */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+/* aligned digits wherever numbers tick or are compared */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Slim, rounded scrollbars that stay out of the way: transparent track, a thumb inset by a
+ * transparent border, darker on hover. WebKit/Blink use the pseudo-elements; Firefox the standard props. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border-accented) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--ui-border-accented);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    transition: background-color 0.2s;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ui-text-dimmed);
+  }
+
+  *::-webkit-scrollbar-thumb:active {
+    background-color: var(--ui-primary);
+  }
+
+  /* arrow buttons look dated; the thumb is enough */
+  *::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+/* Realtime feedback: new cards slide in, changed cards get a brief brand-colored glow. */
+@keyframes card-enter {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes card-flash {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ui-primary) 55%, transparent); border-color: var(--ui-primary); }
+  60% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--ui-primary) 0%, transparent); border-color: var(--ui-primary); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes chip-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.anim-card-enter { animation: card-enter 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.anim-card-flash { animation: card-flash 1.5s ease-out; }
+.anim-in { animation: item-in 0.35s ease-out both; }
+.anim-pop { animation: chip-pop 0.35s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-card-enter, .anim-card-flash, .anim-in, .anim-pop { animation: none; }
 }
 
 /* md-editor-v3 ships github-markdown-css scoped to `.md-editor-preview`, but Tailwind's

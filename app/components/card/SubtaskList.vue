@@ -60,7 +60,7 @@ function submitEdit() {
       <div
         v-for="subtask in subtasks"
         :key="subtask.id"
-        class="group flex items-center gap-2.5"
+        class="anim-in group flex items-center gap-2.5"
       >
         <UCheckbox
           :model-value="subtask.completed"

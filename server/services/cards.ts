@@ -21,8 +21,10 @@ export async function getCard(id: number) {
     ...rest,
     ado: adoWithType,
     tags: tags.map(t => t.tag),
-    children: children.map(({ tags: childTags, subtasks, _count, ...child }) => ({
+    children: children.map(({ tags: childTags, subtasks, _count, column, ...child }) => ({
       ...child,
+      columnName: column.name,
+      columnColor: column.color,
       tags: childTags.map(t => t.tag),
       subtaskCount: subtasks.length,
       subtaskDoneCount: subtasks.filter(s => s.completed).length,

@@ -30,7 +30,7 @@ export const boardRepository = {
                 subtasks: { select: { completed: true } },
                 tags: { include: { tag: true } },
                 timeEntries: { where: { endedAt: null }, select: { id: true, startedAt: true } },
-                _count: { select: { children: { where: { archived: false } } } },
+                children: { where: { archived: false }, select: { columnId: true } },
                 ado: true
               }
             }

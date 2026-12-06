@@ -43,6 +43,10 @@ function submit() {
           :class="child.archived ? 'line-through text-muted' : ''"
         >{{ child.title }}</span>
         <span
+          class="text-[10.5px] font-bold rounded px-1.5 py-0.5 shrink-0 truncate max-w-28"
+          :style="{ backgroundColor: (child.columnColor || '#888888') + '26', color: child.columnColor || undefined }"
+        >{{ child.columnName }}</span>
+        <span
           v-if="child.subtaskCount > 0"
           class="text-[11px] text-muted shrink-0"
         >{{ child.subtaskDoneCount }}/{{ child.subtaskCount }}</span>

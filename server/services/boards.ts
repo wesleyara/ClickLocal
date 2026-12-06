@@ -59,16 +59,20 @@ export async function getBoardFull(id: number) {
   if (!board) return null
 
   const { columns, ...rest } = board
+  const columnById = new Map(columns.map(c => [c.id, c]))
   return {
     board: rest,
     columns: columns.map(({ adoStateCategory, ...column }) => ({
       ...column,
       adoStateCategory,
-      cards: column.cards.map(({ subtasks, tags, timeEntries, _count, ado, ...card }) => ({
+      cards: column.cards.map(({ subtasks, tags, timeEntries, children, ado, ...card }) => ({
         ...card,
         subtaskCount: subtasks.length,
         subtaskDoneCount: subtasks.filter(s => s.completed).length,
-        childCount: _count.children,
+        childCount: children.length,
+        childrenByColumn: [...children.reduce((acc, ch) => acc.set(ch.columnId, (acc.get(ch.columnId) ?? 0) + 1), new Map<number, number>())]
+          .map(([columnId, count]) => ({ columnId, count, name: columnById.get(columnId)?.name ?? '', color: columnById.get(columnId)?.color ?? null }))
+          .sort((a, b) => (columnById.get(a.columnId)?.position ?? 0) - (columnById.get(b.columnId)?.position ?? 0)),
         tags: tags.map(t => t.tag),
         hasRunningTimer: timeEntries.length > 0,
         runningTimerStartedAt: timeEntries[0]?.startedAt ?? null,

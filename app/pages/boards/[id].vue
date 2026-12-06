@@ -17,6 +17,9 @@ try {
   throw createError({ statusCode, statusMessage: statusCode === 404 ? 'Board not found' : 'Failed to load board', fatal: true })
 }
 
+useBoardRealtime(boardId)
+const dragging = useBoardDragging()
+
 const boardIdRef = computed(() => boardId)
 const { tags: boardTags } = useBoardTags(boardIdRef)
 const { confirm } = useConfirm()
@@ -289,7 +292,8 @@ defineShortcuts({
       :group="{ name: 'columns' }"
       handle=".drag-handle"
       class="flex-1 min-h-0 flex gap-4 px-4 sm:px-8 py-4 sm:py-6 items-start overflow-x-auto snap-x snap-proximity bg-muted/40"
-      @end="store.persistColumnOrder()"
+      @start="dragging = true"
+      @end="dragging = false; store.persistColumnOrder()"
     >
       <BoardColumn
         v-for="column in store.columns"

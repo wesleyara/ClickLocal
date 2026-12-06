@@ -33,6 +33,7 @@ export interface BoardCard {
   subtaskCount: number
   subtaskDoneCount: number
   childCount: number
+  childrenByColumn: { columnId: number, name: string, color: string | null, count: number }[]
   tags: BoardTag[]
   hasRunningTimer: boolean
   runningTimerStartedAt: string | null
@@ -59,19 +60,68 @@ export const useBoardStore = defineStore('board', {
   state: () => ({
     board: null as BoardInfo | null,
     columns: [] as BoardColumnWithCards[],
-    loading: false
+    loading: false,
+    /** Cards touched by a remote change, so the UI can animate them for a moment. */
+    highlights: {} as Record<number, 'new' | 'changed'>
   }),
 
   actions: {
-    async loadBoard(id: number) {
+    async loadBoard(id: number, options: { highlight?: boolean } = {}) {
       this.loading = true
       try {
         const result = await $fetch<{ board: BoardInfo, columns: BoardColumnWithCards[] }>(`/api/boards/${id}/full`)
-        this.board = result.board
-        this.columns = result.columns
+        if (this.board?.id === id) {
+          this.mergeBoard(result, options.highlight ?? false)
+        } else {
+          this.board = result.board
+          this.columns = result.columns
+        }
       } finally {
         this.loading = false
       }
+    },
+
+    /** Merge by id (keeping object identity) so open drags/editors aren't reset by a refetch. */
+    mergeBoard(result: { board: BoardInfo, columns: BoardColumnWithCards[] }, highlight: boolean) {
+      Object.assign(this.board!, result.board)
+
+      const oldCards = new Map<number, BoardCard>()
+      const oldColumns = new Map<number, BoardColumnWithCards>()
+      for (const column of this.columns) {
+        oldColumns.set(column.id, column)
+        for (const card of column.cards) oldCards.set(card.id, card)
+      }
+
+      const mark = (id: number, kind: 'new' | 'changed') => {
+        if (!highlight) return
+        this.highlights[id] = kind
+        setTimeout(() => {
+          const { [id]: _done, ...rest } = this.highlights
+          this.highlights = rest
+        }, 1800)
+      }
+
+      this.columns = result.columns.map((incoming) => {
+        const { cards: incomingCards, ...columnFields } = incoming
+        const column = oldColumns.get(incoming.id) ?? { ...columnFields, cards: [] as BoardCard[] }
+        Object.assign(column, columnFields)
+
+        column.cards = incomingCards.map((card) => {
+          const existing = oldCards.get(card.id)
+          if (!existing) {
+            mark(card.id, 'new')
+            return card
+          }
+          const changed = (Object.keys(card) as (keyof BoardCard)[])
+            .some(key => JSON.stringify(existing[key]) !== JSON.stringify(card[key]))
+          if (changed) {
+            Object.assign(existing, card)
+            mark(card.id, 'changed')
+          }
+          return existing
+        })
+        return column
+      })
     },
 
     async updateBoard(input: { name?: string, description?: string | null }) {

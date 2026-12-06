@@ -33,6 +33,9 @@ export interface CardChildSummary {
   description: string | null
   dueDate: string | null
   archived: boolean
+  columnId: number
+  columnName: string
+  columnColor: string | null
   tags: CardTag[]
   subtaskCount: number
   subtaskDoneCount: number
@@ -74,24 +77,28 @@ export function useCard(id: Ref<number | null>) {
   // status code of the last failed load (e.g. 404 for a stale ?card= link), null when ok
   const loadError = ref<number | null>(null)
 
-  async function refresh() {
-    loadError.value = null
+  /** `showPending: false` is a background refetch: no loading state, and a failure keeps what's on screen. */
+  async function refresh(showPending = true) {
     if (!id.value) {
       card.value = null
       return
     }
-    pending.value = true
+    if (showPending) {
+      loadError.value = null
+      pending.value = true
+    }
     try {
       card.value = await $fetch<CardDetail>(`/api/cards/${id.value}`)
     } catch (error) {
+      if (!showPending) return
       card.value = null
       loadError.value = (error as { statusCode?: number }).statusCode ?? 500
     } finally {
-      pending.value = false
+      if (showPending) pending.value = false
     }
   }
 
-  watch(id, refresh, { immediate: true })
+  watch(id, () => refresh(), { immediate: true })
 
   async function saveDescription(description: string) {
     if (!card.value) return
@@ -204,6 +211,10 @@ export function useCard(id: Ref<number | null>) {
       description: null,
       dueDate: null,
       archived: false,
+      // a new child starts in its parent's column
+      columnId: card.value.columnId,
+      columnName: useBoardStore().columns.find(c => c.id === card.value!.columnId)?.name ?? '',
+      columnColor: useBoardStore().columns.find(c => c.id === card.value!.columnId)?.color ?? null,
       tags: [],
       subtaskCount: 0,
       subtaskDoneCount: 0,

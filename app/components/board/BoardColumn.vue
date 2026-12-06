@@ -80,7 +80,10 @@ async function submitNewCard() {
   addingCard.value = false
 }
 
+const dragging = useBoardDragging()
+
 function handleDragEnd(event: { item?: HTMLElement, from?: HTMLElement, to?: HTMLElement }) {
+  dragging.value = false
   const fromColumnId = Number(event.from?.dataset.columnId)
   const toColumnId = Number(event.to?.dataset.columnId)
   const cardId = Number(event.item?.dataset.cardId)
@@ -189,6 +192,7 @@ defineExpose({
         :delay="250"
         :delay-on-touch-only="true"
         :touch-start-threshold="8"
+        @start="dragging = true"
         @end="handleDragEnd"
       >
         <BoardCard

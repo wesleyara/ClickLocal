@@ -8,6 +8,20 @@ useHead({
   }
 })
 
+const route = useRoute()
+
+const settingsItems = [[
+  { label: 'Geral', icon: 'i-lucide-settings-2', to: '/settings/geral' },
+  { label: 'Azure DevOps', icon: 'i-lucide-plug-zap', to: '/settings/azure-devops' },
+  { label: 'Anexos', icon: 'i-lucide-paperclip', to: '/settings/anexos' },
+  { label: 'Backup', icon: 'i-lucide-database-backup', to: '/settings/backup' }
+]]
+
+const docsItems = docsNav.map(group => [
+  { type: 'label' as const, label: group.title },
+  ...group.items.map(i => ({ label: i.label, icon: i.icon, to: i.to }))
+])
+
 useSeoMeta({
   title: 'ClickLocal',
   description: 'Board local de tasks, sem nuvem e sem autenticação.'
@@ -41,56 +55,51 @@ useSeoMeta({
           to="/reports"
           icon="i-lucide-chart-column"
           color="neutral"
-          variant="ghost"
+          :variant="route.path.startsWith('/reports') ? 'soft' : 'ghost'"
           size="sm"
+          class="whitespace-nowrap"
         >
-          <span class="hidden sm:inline">Relatórios</span>
+          <span class="hidden md:inline">Relatórios</span>
         </UButton>
-        <UButton
-          to="/settings/geral"
-          icon="i-lucide-settings"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+
+        <UDropdownMenu
+          :items="settingsItems"
+          :content="{ align: 'end' }"
+          :ui="{ content: 'min-w-52' }"
         >
-          <span class="hidden sm:inline">Geral</span>
-        </UButton>
-        <UButton
-          to="/settings/azure-devops"
-          icon="i-lucide-plug-zap"
-          color="neutral"
-          variant="ghost"
-          size="sm"
+          <UButton
+            icon="i-lucide-settings"
+            trailing-icon="i-lucide-chevron-down"
+            color="neutral"
+            :variant="route.path.startsWith('/settings') ? 'soft' : 'ghost'"
+            size="sm"
+            class="whitespace-nowrap"
+          >
+            <span class="hidden md:inline">Configurações</span>
+          </UButton>
+        </UDropdownMenu>
+
+        <UDropdownMenu
+          :items="docsItems"
+          :content="{ align: 'end' }"
+          :ui="{ content: 'min-w-60 max-h-[70vh]' }"
         >
-          <span class="hidden sm:inline">Azure DevOps</span>
-        </UButton>
-        <UButton
-          to="/settings/anexos"
-          icon="i-lucide-paperclip"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-        >
-          <span class="hidden sm:inline">Anexos</span>
-        </UButton>
-        <UButton
-          to="/settings/backup"
-          icon="i-lucide-database-backup"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-        >
-          <span class="hidden sm:inline">Backup</span>
-        </UButton>
-        <UButton
-          to="/docs"
-          icon="i-lucide-book-open"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-        >
-          <span class="hidden sm:inline">Docs</span>
-        </UButton>
+          <UButton
+            icon="i-lucide-book-open"
+            trailing-icon="i-lucide-chevron-down"
+            color="neutral"
+            :variant="route.path.startsWith('/docs') ? 'soft' : 'ghost'"
+            size="sm"
+            class="whitespace-nowrap"
+          >
+            <span class="hidden md:inline">Docs</span>
+          </UButton>
+        </UDropdownMenu>
+
+        <USeparator
+          orientation="vertical"
+          class="h-5 mx-1 hidden sm:block"
+        />
         <UColorModeButton />
       </template>
     </UHeader>

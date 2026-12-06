@@ -5,6 +5,9 @@ import type { CardChildSummary } from '~/composables/useCard'
 const props = defineProps<{ card: BoardCard }>()
 const emit = defineEmits<{ delete: [id: number], open: [id: number] }>()
 
+const boardStore = useBoardStore()
+const highlight = computed(() => boardStore.highlights[props.card.id])
+
 const expanded = ref(false)
 const children = ref<CardChildSummary[] | null>(null)
 const loadingChildren = ref(false)
@@ -54,6 +57,7 @@ const runningElapsed = computed(() => {
 <template>
   <div
     class="group bg-default border border-default rounded-[11px] p-3.5 flex flex-col gap-2.5 shadow-xs hover:border-primary/40 hover:shadow-md transition-all cursor-grab active:cursor-grabbing"
+    :class="highlight === 'new' ? 'anim-card-enter' : highlight === 'changed' ? 'anim-card-flash' : ''"
     @click="emit('open', card.id)"
   >
     <div
@@ -127,6 +131,23 @@ const runningElapsed = computed(() => {
         />
       </button>
       <span
+        v-if="card.childCount > 0"
+        class="flex items-center gap-1"
+      >
+        <span
+          v-for="g in card.childrenByColumn"
+          :key="`${g.columnId}-${g.count}`"
+          class="anim-pop flex items-center gap-0.5 rounded px-1 text-[10.5px] font-bold"
+          :style="{ backgroundColor: (g.color || '#888888') + '26', color: g.color || undefined }"
+          :title="`${g.name}: ${g.count}`"
+        >
+          <span
+            class="size-1.5 rounded-full"
+            :style="{ backgroundColor: g.color || '#888888' }"
+          />{{ g.count }}
+        </span>
+      </span>
+      <span
         v-if="card.hasRunningTimer"
         class="flex items-center gap-1 text-primary font-semibold font-mono"
       >
@@ -163,7 +184,7 @@ const runningElapsed = computed(() => {
         <button
           v-for="child in children"
           :key="child.id"
-          class="flex items-center gap-1.5 rounded-lg px-2 py-1.5 bg-muted/60 hover:bg-muted text-left cursor-pointer"
+          class="anim-in flex items-center gap-1.5 rounded-lg px-2 py-1.5 bg-muted/60 hover:bg-muted text-left cursor-pointer"
           @click.stop="emit('open', child.id)"
         >
           <UIcon
@@ -174,6 +195,10 @@ const runningElapsed = computed(() => {
             class="text-[12px] flex-1 truncate"
             :class="child.archived ? 'line-through text-muted' : ''"
           >{{ child.title }}</span>
+          <span
+            class="text-[10.5px] font-bold rounded px-1 shrink-0 truncate max-w-24"
+            :style="{ backgroundColor: (child.columnColor || '#888888') + '26', color: child.columnColor || undefined }"
+          >{{ child.columnName }}</span>
           <span
             v-if="child.subtaskCount > 0"
             class="text-[10.5px] text-muted shrink-0"

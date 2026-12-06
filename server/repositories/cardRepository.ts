@@ -26,6 +26,8 @@ export const cardRepository = {
             description: true,
             dueDate: true,
             archived: true,
+            columnId: true,
+            column: { select: { name: true, color: true } },
             tags: { include: { tag: true } },
             subtasks: { select: { completed: true } },
             _count: { select: { children: { where: { archived: false } } } }
