@@ -10,6 +10,12 @@ export interface TimeEntryFilter {
 }
 
 export const reportRepository = {
+  findCards() {
+    return db.card.findMany({
+      select: { id: true, parentId: true, title: true, column: { select: { board: { select: { id: true, name: true } } } } }
+    })
+  },
+
   findTimeEntries({ from, to, boardId, tagIds }: TimeEntryFilter) {
     const startedAt: Prisma.DateTimeFilter = {}
     if (from) startedAt.gte = from

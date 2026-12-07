@@ -1049,3 +1049,13 @@
 
 .mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-emphasis) { font-style: italic; }
 .mde-claude .md-editor .md-editor-preview .md-editor-code :is(.hljs-strong) { font-weight: 600; }
+
+/* título só para leitores de tela */
+.mde-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

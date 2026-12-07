@@ -2,7 +2,8 @@
 import type { Themes } from 'md-editor-v3'
 
 import { Minus, Plus } from '@lucide/vue'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { ref } from 'vue'
 
 import type { MarkdownEditorMessages } from '../utils/i18n'
 
@@ -53,141 +54,136 @@ function insert() {
   emit('close')
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
-  // preventDefault avisa o fullscreen (que escuta o mesmo Esc) de que já foi tratado.
-  event.preventDefault()
-  emit('close')
-}
-
 reset()
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      class="mde-root mde-overlay"
-      :class="{ 'mde-dark': props.theme === 'dark' }"
-      @click.self="emit('close')"
-    >
-      <div
-        class="mde-dialog"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="props.messages.tableEditor"
+  <DialogRoot
+    :open="true"
+    @update:open="emit('close')"
+  >
+    <DialogPortal>
+      <DialogContent
+        class="mde-root mde-overlay"
+        :class="{ 'mde-dark': props.theme === 'dark' }"
+        :aria-describedby="undefined"
+        @click.self="emit('close')"
       >
-        <div class="mde-dialog-header">
-          <span class="mde-dialog-title">{{ props.messages.tableEditor }}</span>
-          <div class="mde-counters">
-            <div class="mde-counter">
-              <span class="mde-label">{{ props.messages.tableColumns }}</span>
-              <div class="mde-counter-controls">
-                <button
-                  type="button"
-                  class="mde-btn"
-                  :title="props.messages.tableRemove"
-                  :aria-label="`${props.messages.tableRemove} ${props.messages.tableColumns}`"
-                  :disabled="headers.length <= MIN_COLS"
-                  @click="resizeCols(-1)"
-                >
-                  <Minus class="mde-icon" />
-                </button>
-                <span class="mde-counter-value">{{ headers.length }}</span>
-                <button
-                  type="button"
-                  class="mde-btn"
-                  :title="props.messages.tableAdd"
-                  :aria-label="`${props.messages.tableAdd} ${props.messages.tableColumns}`"
-                  :disabled="headers.length >= MAX_COLS"
-                  @click="resizeCols(1)"
-                >
-                  <Plus class="mde-icon" />
-                </button>
+        <DialogTitle class="mde-sr-only">
+          {{ props.messages.tableEditor }}
+        </DialogTitle>
+        <div class="mde-dialog">
+          <div class="mde-dialog-header">
+            <span class="mde-dialog-title">{{ props.messages.tableEditor }}</span>
+            <div class="mde-counters">
+              <div class="mde-counter">
+                <span class="mde-label">{{ props.messages.tableColumns }}</span>
+                <div class="mde-counter-controls">
+                  <button
+                    type="button"
+                    class="mde-btn"
+                    :title="props.messages.tableRemove"
+                    :aria-label="`${props.messages.tableRemove} ${props.messages.tableColumns}`"
+                    :disabled="headers.length <= MIN_COLS"
+                    @click="resizeCols(-1)"
+                  >
+                    <Minus class="mde-icon" />
+                  </button>
+                  <span class="mde-counter-value">{{ headers.length }}</span>
+                  <button
+                    type="button"
+                    class="mde-btn"
+                    :title="props.messages.tableAdd"
+                    :aria-label="`${props.messages.tableAdd} ${props.messages.tableColumns}`"
+                    :disabled="headers.length >= MAX_COLS"
+                    @click="resizeCols(1)"
+                  >
+                    <Plus class="mde-icon" />
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="mde-counter">
-              <span class="mde-label">{{ props.messages.tableRows }}</span>
-              <div class="mde-counter-controls">
-                <button
-                  type="button"
-                  class="mde-btn"
-                  :title="props.messages.tableRemove"
-                  :aria-label="`${props.messages.tableRemove} ${props.messages.tableRows}`"
-                  :disabled="body.length <= MIN_ROWS"
-                  @click="resizeRows(-1)"
-                >
-                  <Minus class="mde-icon" />
-                </button>
-                <span class="mde-counter-value">{{ body.length }}</span>
-                <button
-                  type="button"
-                  class="mde-btn"
-                  :title="props.messages.tableAdd"
-                  :aria-label="`${props.messages.tableAdd} ${props.messages.tableRows}`"
-                  :disabled="body.length >= MAX_ROWS"
-                  @click="resizeRows(1)"
-                >
-                  <Plus class="mde-icon" />
-                </button>
+              <div class="mde-counter">
+                <span class="mde-label">{{ props.messages.tableRows }}</span>
+                <div class="mde-counter-controls">
+                  <button
+                    type="button"
+                    class="mde-btn"
+                    :title="props.messages.tableRemove"
+                    :aria-label="`${props.messages.tableRemove} ${props.messages.tableRows}`"
+                    :disabled="body.length <= MIN_ROWS"
+                    @click="resizeRows(-1)"
+                  >
+                    <Minus class="mde-icon" />
+                  </button>
+                  <span class="mde-counter-value">{{ body.length }}</span>
+                  <button
+                    type="button"
+                    class="mde-btn"
+                    :title="props.messages.tableAdd"
+                    :aria-label="`${props.messages.tableAdd} ${props.messages.tableRows}`"
+                    :disabled="body.length >= MAX_ROWS"
+                    @click="resizeRows(1)"
+                  >
+                    <Plus class="mde-icon" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="mde-dialog-body">
-          <table class="mde-table-grid">
-            <thead>
-              <tr>
-                <th
-                  v-for="(_, ci) in headers"
-                  :key="ci"
-                >
-                  <input
-                    v-model="headers[ci]"
-                    class="mde-cell mde-cell--header"
-                    :placeholder="`${props.messages.tableHeader} ${ci + 1}`"
+          <div class="mde-dialog-body">
+            <table class="mde-table-grid">
+              <thead>
+                <tr>
+                  <th
+                    v-for="(_, ci) in headers"
+                    :key="ci"
                   >
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(row, ri) in body"
-                :key="ri"
-              >
-                <td
-                  v-for="(_, ci) in row"
-                  :key="ci"
+                    <input
+                      v-model="headers[ci]"
+                      class="mde-cell mde-cell--header"
+                      :placeholder="`${props.messages.tableHeader} ${ci + 1}`"
+                    >
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(row, ri) in body"
+                  :key="ri"
                 >
-                  <input
-                    v-model="body[ri]![ci]"
-                    class="mde-cell"
+                  <td
+                    v-for="(_, ci) in row"
+                    :key="ci"
                   >
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                    <input
+                      v-model="body[ri]![ci]"
+                      class="mde-cell"
+                    >
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-        <div class="mde-dialog-footer">
-          <button
-            type="button"
-            class="mde-btn mde-btn--outline"
-            @click="emit('close')"
-          >
-            {{ props.messages.tableCancel }}
-          </button>
-          <button
-            type="button"
-            class="mde-btn mde-btn--primary"
-            @click="insert"
-          >
-            {{ props.messages.tableInsert }}
-          </button>
+          <div class="mde-dialog-footer">
+            <button
+              type="button"
+              class="mde-btn mde-btn--outline"
+              @click="emit('close')"
+            >
+              {{ props.messages.tableCancel }}
+            </button>
+            <button
+              type="button"
+              class="mde-btn mde-btn--primary"
+              @click="insert"
+            >
+              {{ props.messages.tableInsert }}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
-  </Teleport>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>

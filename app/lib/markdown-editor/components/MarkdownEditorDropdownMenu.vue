@@ -46,6 +46,11 @@ function onKeydown(event: KeyboardEvent) {
   const inSubmenu = !!list?.classList.contains('mde-submenu')
 
   if (event.key === 'Escape') {
+    // com o menu aberto, o Esc fecha só o menu (não a tela cheia ou o modal por baixo)
+    if (open.value) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
     if (inSubmenu) hideSubmenu()
     else open.value = false
     return

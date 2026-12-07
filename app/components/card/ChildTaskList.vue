@@ -5,6 +5,7 @@ defineProps<{ children: CardChildSummary[] }>()
 const emit = defineEmits<{
   add: [title: string]
   open: [id: number]
+  move: [id: number, columnId: number]
 }>()
 
 const adding = ref(false)
@@ -28,33 +29,41 @@ function submit() {
       v-if="children.length"
       class="flex flex-col gap-1.5"
     >
-      <button
+      <div
         v-for="child in children"
         :key="child.id"
-        class="w-full flex items-center gap-2.5 px-2.5 py-2 border border-default rounded-lg hover:bg-elevated text-left"
-        @click="emit('open', child.id)"
+        class="flex items-center gap-2.5 px-2.5 border border-default rounded-lg hover:bg-elevated"
       >
-        <UIcon
-          name="i-lucide-git-branch"
-          class="size-3.5 text-muted shrink-0"
+        <button
+          type="button"
+          class="flex-1 min-w-0 flex items-center gap-2.5 py-2 text-left"
+          @click="emit('open', child.id)"
+        >
+          <UIcon
+            name="i-lucide-git-branch"
+            class="size-3.5 text-muted shrink-0"
+          />
+          <span
+            class="text-[13px] flex-1 truncate"
+            :class="child.archived ? 'line-through text-muted' : ''"
+          >{{ child.title }}</span>
+          <span
+            v-if="child.subtaskCount > 0"
+            class="text-[11px] text-muted shrink-0"
+          >{{ child.subtaskDoneCount }}/{{ child.subtaskCount }}</span>
+        </button>
+        <StatusPicker
+          :column-id="child.columnId"
+          :name="child.columnName"
+          :color="child.columnColor"
+          @select="emit('move', child.id, $event)"
         />
-        <span
-          class="text-[13px] flex-1 truncate"
-          :class="child.archived ? 'line-through text-muted' : ''"
-        >{{ child.title }}</span>
-        <span
-          class="text-[10.5px] font-bold rounded px-1.5 py-0.5 shrink-0 truncate max-w-28"
-          :style="{ backgroundColor: (child.columnColor || '#888888') + '26', color: child.columnColor || undefined }"
-        >{{ child.columnName }}</span>
-        <span
-          v-if="child.subtaskCount > 0"
-          class="text-[11px] text-muted shrink-0"
-        >{{ child.subtaskDoneCount }}/{{ child.subtaskCount }}</span>
         <UIcon
           name="i-lucide-chevron-right"
-          class="size-3.5 text-muted shrink-0"
+          class="size-3.5 text-muted shrink-0 cursor-pointer"
+          @click="emit('open', child.id)"
         />
-      </button>
+      </div>
     </div>
 
     <UInput

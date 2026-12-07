@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X, ZoomIn, ZoomOut } from '@lucide/vue'
-import { onUnmounted, ref, watch } from 'vue'
+import { DialogContent, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { ref } from 'vue'
 
 import type { MarkdownEditorImageLightboxExpose } from '../models/markdown-editor-image-lightbox.models'
 
@@ -80,76 +81,66 @@ function onPointerUp() {
   dragging.value = false
 }
 
-// Captura + preventDefault: quem estiver por baixo (ex.: o preview em tela cheia) vê o Esc como
-// já tratado e não fecha junto.
-function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
-  event.preventDefault()
-  close()
-}
-
-watch(src, (value) => {
-  if (value) window.addEventListener('keydown', onKeydown, { capture: true })
-  else window.removeEventListener('keydown', onKeydown, { capture: true })
-})
-
-onUnmounted(() => window.removeEventListener('keydown', onKeydown, { capture: true }))
-
 defineExpose<MarkdownEditorImageLightboxExpose>({ open, close })
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      v-if="src"
-      class="mde-lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Image preview"
-      @wheel="onWheel"
-      @click.self="close"
-    >
-      <div class="mde-lightbox-actions">
-        <button
-          type="button"
-          class="mde-btn mde-btn--soft"
-          title="Zoom out"
-          @click="zoomBy(-0.6)"
-        >
-          <ZoomOut class="mde-icon" />
-        </button>
-        <button
-          type="button"
-          class="mde-btn mde-btn--soft"
-          title="Zoom in"
-          @click="zoomBy(0.6)"
-        >
-          <ZoomIn class="mde-icon" />
-        </button>
-        <button
-          type="button"
-          class="mde-btn mde-btn--soft"
-          title="Close"
-          @click="close"
-        >
-          <X class="mde-icon" />
-        </button>
-      </div>
-
-      <img
-        :src="src"
-        alt=""
-        :style="{
-          transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
-          cursor: scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in'
-        }"
-        draggable="false"
-        @dblclick="onDoubleClick"
-        @pointerdown="onPointerDown"
-        @pointermove="onPointerMove"
-        @pointerup="onPointerUp"
-        @pointerleave="onPointerUp"
+  <DialogRoot
+    :open="!!src"
+    @update:open="close"
+  >
+    <DialogPortal>
+      <DialogContent
+        :aria-describedby="undefined"
+        class="mde-lightbox"
+        @wheel="onWheel"
+        @click.self="close"
       >
-    </div>
-  </Teleport>
+        <DialogTitle class="mde-sr-only">
+          Image preview
+        </DialogTitle>
+        <div class="mde-lightbox-actions">
+          <button
+            type="button"
+            class="mde-btn mde-btn--soft"
+            title="Zoom out"
+            @click="zoomBy(-0.6)"
+          >
+            <ZoomOut class="mde-icon" />
+          </button>
+          <button
+            type="button"
+            class="mde-btn mde-btn--soft"
+            title="Zoom in"
+            @click="zoomBy(0.6)"
+          >
+            <ZoomIn class="mde-icon" />
+          </button>
+          <button
+            type="button"
+            class="mde-btn mde-btn--soft"
+            title="Close"
+            @click="close"
+          >
+            <X class="mde-icon" />
+          </button>
+        </div>
+
+        <img
+          :src="src ?? undefined"
+          alt=""
+          :style="{
+            transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
+            cursor: scale > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in'
+          }"
+          draggable="false"
+          @dblclick="onDoubleClick"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointerleave="onPointerUp"
+        >
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
 </template>

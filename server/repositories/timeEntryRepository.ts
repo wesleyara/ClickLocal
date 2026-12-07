@@ -7,6 +7,10 @@ export const timeEntryRepository = {
     return db.timeEntry.findMany({ where: { cardId }, orderBy: { startedAt: 'desc' } })
   },
 
+  findByCardIds(cardIds: number[]) {
+    return db.timeEntry.findMany({ where: { cardId: { in: cardIds } }, select: { startedAt: true, endedAt: true, durationMs: true } })
+  },
+
   findById(id: number) {
     return db.timeEntry.findUnique({ where: { id } })
   },

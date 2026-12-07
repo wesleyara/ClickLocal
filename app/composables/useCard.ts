@@ -69,6 +69,7 @@ export interface CardDetail {
   parent: CardParentSummary | null
   children: CardChildSummary[]
   ado: CardAdoSummary | null
+  subtaskTime: { durationMs: number, runningSince: string | null }
 }
 
 export function useCard(id: Ref<number | null>) {

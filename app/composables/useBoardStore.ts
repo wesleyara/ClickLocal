@@ -196,6 +196,18 @@ export const useBoardStore = defineStore('board', {
       return result
     },
 
+    /** Move one card to the end of another column (status change outside of drag and drop). */
+    async moveCard(cardId: number, columnId: number) {
+      const target = this.columns.find(c => c.id === columnId)
+      const position = Math.max(0, ...(target?.cards.map(c => c.position) ?? [])) + 1000
+      const result = await $fetch<{ failures: { cardId: number, reason: string }[] }>('/api/cards/reorder', {
+        method: 'PATCH',
+        body: [{ id: cardId, columnId, position }]
+      })
+      if (this.board) await this.loadBoard(this.board.id)
+      return result
+    },
+
     async persistColumnOrder() {
       const updates = this.columns.map((column, index) => {
         column.position = (index + 1) * 1000

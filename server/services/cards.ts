@@ -2,6 +2,8 @@ import type { Prisma } from '@prisma/client'
 import { attachmentRepository } from '../repositories/attachmentRepository'
 import { azureDevOpsRepository } from '../repositories/azureDevOpsRepository'
 import { cardRepository } from '../repositories/cardRepository'
+import { timeEntryRepository } from '../repositories/timeEntryRepository'
+import { descendantIds } from '../utils/cardTree'
 import { pushStateForMoves } from './azureDevOps/state'
 import { logActivity } from '../utils/activity'
 import { db } from '../utils/db'
@@ -17,8 +19,16 @@ export async function getCard(id: number) {
     ? { ...ado, supportsCompletedWork: (await azureDevOpsRepository.findType(ado.project, ado.type))?.supportsCompletedWork ?? true }
     : null
 
+  const subtaskIds = descendantIds(await cardRepository.findHierarchy(), id)
+  const subtaskEntries = subtaskIds.length ? await timeEntryRepository.findByCardIds(subtaskIds) : []
+
   return {
     ...rest,
+    // time tracked on subtasks (any depth) counts towards this card
+    subtaskTime: {
+      durationMs: subtaskEntries.reduce((sum, e) => sum + (e.durationMs ?? 0), 0),
+      runningSince: subtaskEntries.find(e => e.endedAt === null)?.startedAt ?? null
+    },
     ado: adoWithType,
     tags: tags.map(t => t.tag),
     children: children.map(({ tags: childTags, subtasks, _count, column, ...child }) => ({

@@ -70,6 +70,17 @@ const currentColumn = computed(() => {
   return id ? boardStore.columns.find(c => c.id === id) ?? null : null
 })
 
+async function handleMove(cardId: number, columnId: number) {
+  try {
+    const result = await boardStore.moveCard(cardId, columnId)
+    const failure = result.failures[0]
+    if (failure) toast.add({ title: failure.reason, color: 'error' })
+  } catch {
+    toast.add({ title: 'Falha ao mudar o status', color: 'error' })
+  }
+  await Promise.all([refreshCard(false), refreshActivity()])
+}
+
 const { tags: boardTags, createTag } = useBoardTags(boardIdRef)
 const { entries: activityEntries, refresh: refreshActivity } = useActivity(activeCardId)
 
@@ -330,17 +341,13 @@ watch(commentsTab, async (tab) => {
                 <span class="text-[11px] font-bold font-mono text-muted">
                   #{{ card.id }}
                 </span>
-                <span
+                <StatusPicker
                   v-if="currentColumn"
-                  class="inline-flex items-center gap-1.5 text-[11px] font-bold rounded-full px-2 py-0.5"
-                  :style="{ background: `${currentColumn.color}1f`, color: currentColumn.color }"
-                >
-                  <span
-                    class="size-1.5 rounded-full"
-                    :style="{ background: currentColumn.color }"
-                  />
-                  {{ currentColumn.name }}
-                </span>
+                  :column-id="currentColumn.id"
+                  :name="currentColumn.name"
+                  :color="currentColumn.color"
+                  @select="handleMove(card.id, $event)"
+                />
               </div>
               <UInput
                 v-if="editingTitle"
@@ -624,6 +631,7 @@ watch(commentsTab, async (tab) => {
                   :card-id="activeCardId"
                   :card-title="card.title"
                   :ado="card.ado"
+                  :subtask-time="card.subtaskTime"
                   @changed="refreshActivity"
                 />
 
@@ -631,6 +639,7 @@ watch(commentsTab, async (tab) => {
                   :children="card.children"
                   @add="handleAddChildCard"
                   @open="openChild"
+                  @move="handleMove"
                 />
 
                 <ActivityFeed :entries="activityEntries" />

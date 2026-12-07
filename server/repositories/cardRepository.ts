@@ -3,6 +3,10 @@ import type { DbClient } from '../utils/db'
 import { db } from '../utils/db'
 
 export const cardRepository = {
+  findHierarchy() {
+    return db.card.findMany({ where: { parentId: { not: null } }, select: { id: true, parentId: true } })
+  },
+
   findById(id: number) {
     return db.card.findUnique({ where: { id } })
   },

@@ -1,11 +1,25 @@
 <script setup lang="ts">
-import type { CardAdoSummary } from '~/composables/useCard'
+import type { CardAdoSummary, CardDetail } from '~/composables/useCard'
 
-const props = defineProps<{ cardId: number | null, cardTitle?: string, ado?: CardAdoSummary | null }>()
+const props = defineProps<{ cardId: number | null, cardTitle?: string, ado?: CardAdoSummary | null, subtaskTime?: CardDetail['subtaskTime'] }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const cardIdRef = toRef(props, 'cardId')
 const { entries, runningEntry, elapsedMs, totalMs, start, stop, addManual, removeEntry } = useTimer(cardIdRef, toRef(props, 'cardTitle'))
+
+// a timer running on a subtask keeps the parent's total ticking
+const now = ref(Date.now())
+const tick = setInterval(() => {
+  if (props.subtaskTime?.runningSince) now.value = Date.now()
+}, 1000)
+onUnmounted(() => clearInterval(tick))
+
+const subtaskMs = computed(() => {
+  const time = props.subtaskTime
+  if (!time) return 0
+  const running = time.runningSince ? Math.max(now.value - new Date(time.runningSince).getTime(), 0) : 0
+  return time.durationMs + running
+})
 
 async function handleStop() {
   await stop()
@@ -54,7 +68,13 @@ async function submitManual() {
 <template>
   <div class="flex flex-col gap-3">
     <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">
-      Time tracked &middot; {{ formatElapsed(totalMs) }}
+      Time tracked &middot; {{ formatElapsed(totalMs + subtaskMs) }}
+    </span>
+    <span
+      v-if="subtaskMs > 0"
+      class="text-[11.5px] text-muted -mt-2"
+    >
+      {{ formatElapsed(totalMs) }} nesta tarefa + {{ formatElapsed(subtaskMs) }} em subtasks
     </span>
 
     <p
