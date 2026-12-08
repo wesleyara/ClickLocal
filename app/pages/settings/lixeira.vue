@@ -16,7 +16,7 @@ const { confirm } = useConfirm()
 const { restore } = useTrash()
 
 // Client-only: dates and "days left" depend on the browser's clock and timezone, not the server's.
-const { data: items, pending, refresh } = useFetch<TrashItem[]>('/api/trash', { default: () => [], server: false })
+const { data: items, status, refresh } = useFetch<TrashItem[]>('/api/trash', { default: () => [], server: false })
 const busy = ref<number | 'all' | null>(null)
 
 const KIND = {
@@ -111,7 +111,7 @@ async function handleEmpty() {
     </div>
 
     <div
-      v-if="!pending && !items.length"
+      v-if="status === 'success' && !items.length"
       class="bg-default border border-default rounded-2xl p-8 text-center text-sm text-muted"
     >
       A lixeira está vazia.
