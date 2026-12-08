@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { assertBoardAllowed } from '../guards/ado-guard.js'
@@ -15,7 +16,7 @@ export function registerTemplateTools(server: McpServer) {
     async () => {
       try {
         const templates = await apiFetch('/board-templates')
-        return { content: [{ type: 'text', text: JSON.stringify(templates, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(templates) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -39,7 +40,7 @@ export function registerTemplateTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ boardId, name })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(template, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(template) }] }
       } catch (err) {
         return toToolError(err)
       }

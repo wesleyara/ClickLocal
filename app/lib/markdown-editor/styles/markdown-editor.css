@@ -1059,3 +1059,15 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* `#123`: referência a outro card (plugins/card-references.ts) — chip discreto, em qualquer tema. */
+.md-editor .md-editor-preview a.card-ref,
+:is(.mde-root, .mde-view).mde-claude .md-editor .md-editor-preview a.card-ref {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}

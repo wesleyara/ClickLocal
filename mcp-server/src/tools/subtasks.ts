@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { assertCardAllowed } from '../guards/ado-guard.js'
@@ -22,7 +23,7 @@ export function registerSubtaskTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ title })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(subtask, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(subtask) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -51,7 +52,7 @@ export function registerSubtaskTools(server: McpServer) {
           method: 'PATCH',
           body: JSON.stringify(patch)
         })
-        return { content: [{ type: 'text', text: JSON.stringify(subtask, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(subtask) }] }
       } catch (err) {
         return toToolError(err)
       }

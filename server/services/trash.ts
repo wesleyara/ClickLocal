@@ -32,7 +32,7 @@ async function collectCardTree(client: DbClient, rootIds: number[]) {
 
 async function snapshotCards(client: DbClient, cardIds: number[]) {
   const where = { cardId: { in: cardIds } }
-  const [cards, subtasks, cardTags, timeEntries, activity, comments, attachments, adoWorkItems] = await Promise.all([
+  const [cards, subtasks, cardTags, timeEntries, activity, comments, attachments, adoWorkItems, dependencies] = await Promise.all([
     client.card.findMany({ where: { id: { in: cardIds } } }),
     client.subtask.findMany({ where }),
     client.cardTag.findMany({ where }),
@@ -40,9 +40,10 @@ async function snapshotCards(client: DbClient, cardIds: number[]) {
     client.activityLogEntry.findMany({ where }),
     client.comment.findMany({ where }),
     client.attachment.findMany({ where }),
-    client.adoWorkItem.findMany({ where })
+    client.adoWorkItem.findMany({ where }),
+    client.cardDependency.findMany({ where: { OR: [{ cardId: { in: cardIds } }, { blockerId: { in: cardIds } }] } })
   ])
-  return { cards, subtasks, cardTags, timeEntries, activity, comments, attachments, adoWorkItems }
+  return { cards, subtasks, cardTags, timeEntries, activity, comments, attachments, adoWorkItems, dependencies }
 }
 
 async function moveToTrash(
@@ -120,7 +121,11 @@ export async function listTrash() {
 async function existingIds(tx: Prisma.TransactionClient, snapshot: TrashSnapshot) {
   const boardIds = [...new Set([snapshot.board?.id, ...snapshot.columns.map(c => c.boardId)].filter((id): id is number => id !== undefined))]
   const columnIds = [...new Set([...snapshot.columns.map(c => c.id), ...snapshot.cards.map(c => c.columnId)])]
-  const cardIds = [...new Set([...snapshot.cards.map(c => c.id), ...snapshot.cards.map(c => c.parentId).filter((id): id is number => id !== null)])]
+  const cardIds = [...new Set([
+    ...snapshot.cards.map(c => c.id),
+    ...snapshot.cards.map(c => c.parentId).filter((id): id is number => id !== null),
+    ...(snapshot.dependencies ?? []).flatMap(d => [d.cardId, d.blockerId])
+  ])]
   const tagIds = [...new Set(snapshot.cardTags.map(l => l.tagId))]
   const adoIds = snapshot.adoWorkItems.map(w => w.adoId)
 
@@ -188,6 +193,7 @@ export function restoreTrashItem(id: number) {
     if (plan.comments.length) await tx.comment.createMany({ data: plan.comments })
     if (plan.attachments.length) await tx.attachment.createMany({ data: plan.attachments })
     if (plan.adoWorkItems.length) await tx.adoWorkItem.createMany({ data: plan.adoWorkItems })
+    if (plan.dependencies.length) await tx.cardDependency.createMany({ data: plan.dependencies })
 
     await tx.trashItem.delete({ where: { id } })
 

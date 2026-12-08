@@ -14,6 +14,7 @@ import 'katex/dist/katex.min.css'
 import { config } from 'md-editor-v3'
 import mermaid from 'mermaid'
 
+import { cardReferencesMarkdownIt } from '../plugins/card-references'
 import { heroMarkdownIt } from '../plugins/hero'
 import { editorLanguage, settingsExtensions } from './editor-settings'
 
@@ -52,6 +53,8 @@ export function setupMarkdownEditor() {
     markdownItConfig(md, { editorId }) {
       // Frontmatter no topo vira a capa do documento (ver plugins/hero.ts).
       heroMarkdownIt(md, () => editorLanguage(editorId))
+      // `#123` vira link para o card (ver plugins/card-references.ts).
+      cardReferencesMarkdownIt(md)
       const defaultImage = md.renderer.rules.image
       md.renderer.rules.image = (tokens, idx, options, env, self) => {
         const token = tokens[idx]!

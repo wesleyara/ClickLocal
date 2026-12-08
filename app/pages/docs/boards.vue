@@ -21,8 +21,18 @@
     <ul>
       <li>criar colunas novas no fim do board;</li>
       <li>reordenar colunas arrastando;</li>
-      <li>editar nome e cor pelo menu da coluna.</li>
+      <li>editar nome, cor, <strong>categoria</strong> e <strong>limite WIP</strong> pelo menu da coluna.</li>
     </ul>
+    <p>
+      A <strong>categoria</strong> diz em que etapa a coluna está: <em>a fazer</em>, <em>em andamento</em> ou <em>feito</em>
+      (o ícone ao lado do nome). Colunas novas recebem uma categoria pelo nome (Done/Feito → feito; Doing, In-progress,
+      Testing → em andamento; o resto → a fazer), e dá para trocar. Ela é a base do bloqueio, da "próxima task" do MCP e das
+      métricas.
+    </p>
+    <p>
+      O <strong>limite WIP</strong> é só um alerta: o contador da coluna vira, por exemplo, <code>6/5</code> em vermelho quando
+      passa do limite. Soltar cards na coluna continua permitido.
+    </p>
 
     <h2>Cards</h2>
     <p>
@@ -40,6 +50,10 @@
           <tr><td>Cards filhos</td><td>Cards vinculados a um card pai, para quebrar trabalho maior</td></tr>
           <tr><td>Tags</td><td>Criadas por board, com cor; podem ser associadas a vários cards</td></tr>
           <tr><td>Prazo</td><td>Data de entrega</td></tr>
+          <tr><td>Prioridade</td><td>Baixa, média, alta ou urgente; aparece como etiqueta no card e serve de filtro no board</td></tr>
+          <tr><td>Bloqueado por</td><td>Cards de que este depende. Enquanto algum não estiver numa coluna "feito" (nem arquivado), o card mostra <strong>Bloqueado</strong> em vermelho. Mover um card bloqueado para uma etapa posterior pede confirmação, mas não é impedido</td></tr>
+          <tr><td>Links <code>#id</code></td><td>Escrever <code>#123</code> na descrição ou num comentário vira um link que abre o card 123</td></tr>
+          <tr><td>Autoria</td><td>Comentários e atividades feitos por um agente via MCP mostram uma etiqueta com o nome do agente</td></tr>
           <tr><td>Anexos de imagem e vídeo</td><td>Imagens abrem em um visualizador ampliado; vídeos (MP4/WebM, até 100 MB) tocam no próprio card</td></tr>
           <tr><td>Comentários e horas</td><td>Veja <NuxtLink to="/docs/tempo-atividade">Tempo e atividade</NuxtLink></td></tr>
         </tbody>
@@ -50,7 +64,7 @@
     <p>Cards podem ser <strong>arquivados</strong> em vez de excluídos. O diálogo de cards arquivados permite consultar e desarquivar.</p>
 
     <h2>Busca e filtros</h2>
-    <p>No board, o filtro é feito no navegador, por texto e por tags.</p>
+    <p>No board, o filtro é feito no navegador, por texto, prioridade, tags e "só bloqueados".</p>
 
     <h2>Atalhos</h2>
     <div class="table-wrap">

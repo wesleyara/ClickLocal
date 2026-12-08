@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import type { BoardCard } from '~/composables/useBoardStore'
+import { CARD_PRIORITIES, CARD_PRIORITY_COLORS, CARD_PRIORITY_LABELS, type CardPriority } from '#shared/utils/workflow'
 
 const route = useRoute()
 const router = useRouter()
@@ -143,7 +144,14 @@ async function confirmAdoMove(move: { cardId: number, fromColumnId: number, toCo
   })
 }
 
+const confirmBlockedMove = useBlockedMoveConfirm()
+
 async function handleCardsChanged(move: { cardId: number, fromColumnId: number, toColumnId: number } | undefined) {
+  const blockedBy = move ? store.columns.flatMap(c => c.cards).find(c => c.id === move.cardId)?.blockedBy ?? [] : []
+  if (move && !(await confirmBlockedMove({ ...move, blockedBy }))) {
+    await store.loadBoard(boardId)
+    return
+  }
   if (move && !(await confirmAdoMove(move))) {
     await store.loadBoard(boardId)
     return
@@ -163,6 +171,14 @@ async function handleCardsChanged(move: { cardId: number, fromColumnId: number, 
 // drag-and-drop indices/positions are unaffected by hidden (filtered) cards
 const searchQuery = ref('')
 const activeTagIds = ref<number[]>([])
+const activePriorities = ref<CardPriority[]>([])
+const onlyBlocked = ref(false)
+
+function togglePriorityFilter(priority: CardPriority) {
+  activePriorities.value = activePriorities.value.includes(priority)
+    ? activePriorities.value.filter(p => p !== priority)
+    : [...activePriorities.value, priority]
+}
 
 function toggleTagFilter(tagId: number) {
   activeTagIds.value = activeTagIds.value.includes(tagId)
@@ -173,7 +189,9 @@ function toggleTagFilter(tagId: number) {
 function matchesFilter(card: BoardCard) {
   const matchesSearch = card.title.toLowerCase().includes(searchQuery.value.trim().toLowerCase())
   const matchesTags = activeTagIds.value.length === 0 || card.tags.some(t => activeTagIds.value.includes(t.id))
-  return matchesSearch && matchesTags
+  const matchesPriority = activePriorities.value.length === 0 || (card.priority !== null && activePriorities.value.includes(card.priority))
+  const matchesBlocked = !onlyBlocked.value || card.blockedBy.length > 0
+  return matchesSearch && matchesTags && matchesPriority && matchesBlocked
 }
 
 const searchInput = useTemplateRef('searchInput')
@@ -282,6 +300,37 @@ defineShortcuts({
         />
 
         <div class="flex items-center gap-1.5 flex-wrap">
+          <button
+            v-for="priority in [...CARD_PRIORITIES].reverse()"
+            :key="priority"
+            class="text-[11px] font-bold px-2 py-1 rounded-md border transition-colors flex items-center gap-1"
+            :class="activePriorities.includes(priority) ? '' : 'border-default text-muted'"
+            :style="activePriorities.includes(priority) ? { background: `${CARD_PRIORITY_COLORS[priority]}1a`, color: CARD_PRIORITY_COLORS[priority], borderColor: CARD_PRIORITY_COLORS[priority] } : undefined"
+            :title="`Filtrar prioridade ${CARD_PRIORITY_LABELS[priority].toLowerCase()}`"
+            @click="togglePriorityFilter(priority)"
+          >
+            <UIcon
+              name="i-lucide-flag"
+              class="size-3"
+            />
+            {{ CARD_PRIORITY_LABELS[priority] }}
+          </button>
+          <button
+            class="text-[11px] font-bold px-2 py-1 rounded-md border transition-colors flex items-center gap-1"
+            :class="onlyBlocked ? 'bg-error/15 text-error border-error' : 'border-default text-muted'"
+            title="Mostrar só cards bloqueados"
+            @click="onlyBlocked = !onlyBlocked"
+          >
+            <UIcon
+              name="i-lucide-octagon-x"
+              class="size-3"
+            />
+            Bloqueados
+          </button>
+          <span
+            v-if="boardTags.length"
+            class="w-px h-4 bg-default mx-0.5"
+          />
           <button
             v-for="tag in boardTags"
             :key="tag.id"

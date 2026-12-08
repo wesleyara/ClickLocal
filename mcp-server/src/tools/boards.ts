@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
+import { shapeCard, type ApiCard } from '../shape.js'
 import { toToolError } from '../errors.js'
 import { assertBoardAllowed, getAdoProtectedBoardId } from '../guards/ado-guard.js'
 
@@ -22,7 +24,7 @@ export function registerBoardTools(server: McpServer) {
         const boards = await apiFetch<BoardSummary[]>('/boards')
         const protectedBoardId = await getAdoProtectedBoardId()
         const visible = boards.filter(b => b.id !== protectedBoardId)
-        return { content: [{ type: 'text', text: JSON.stringify(visible, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(visible) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -32,17 +34,31 @@ export function registerBoardTools(server: McpServer) {
   server.registerTool(
     'clicklocal_get_board',
     {
-      title: 'Obter board completo',
-      description: 'Retorna um board com suas colunas e cards (não-arquivados).',
+      title: 'Obter board',
+      description: 'Retorna um board com suas colunas (id, nome, categoria todo/doing/done, limite WIP, total de cards) e, conforme cardMode, os cards não arquivados: "columns" só colunas (ideal para achar IDs de coluna), "summary" (padrão) cards resumidos, "full" tudo.',
       inputSchema: {
-        boardId: z.number().int().positive().describe('ID do board')
+        boardId: z.number().int().positive().describe('ID do board'),
+        cardMode: z.enum(['columns', 'summary', 'full']).optional().describe('columns | summary (padrão) | full'),
+        fields: z.array(z.string()).optional().describe('Campos exatos de cada card (tem precedência sobre cardMode summary/full)'),
+        cardsPerColumn: z.number().int().min(0).max(500).optional().describe('Máximo de cards por coluna (padrão: todos)')
       }
     },
-    async ({ boardId }) => {
+    async ({ boardId, cardMode = 'summary', fields, cardsPerColumn }) => {
       try {
         await assertBoardAllowed(boardId)
-        const board = await apiFetch(`/boards/${boardId}/full`)
-        return { content: [{ type: 'text', text: JSON.stringify(board, null, 2) }] }
+        const { board, columns } = await apiFetch<{ board: Record<string, unknown>, columns: (Record<string, unknown> & { cards: ApiCard[] })[] }>(`/boards/${boardId}/full`)
+        const shaped = columns.map(({ cards, ...column }) => ({
+          id: column.id,
+          name: column.name,
+          category: column.category,
+          ...(column.wipLimit ? { wipLimit: column.wipLimit } : {}),
+          ...(column.adoStateCategory ? { adoStateCategory: column.adoStateCategory } : {}),
+          cardCount: cards.length,
+          ...(cardMode === 'columns'
+            ? {}
+            : { cards: cards.slice(0, cardsPerColumn ?? cards.length).map(card => shapeCard(card, cardMode, fields)) })
+        }))
+        return { content: [{ type: 'text', text: toJson({ board: { id: board.id, name: board.name, description: board.description }, columns: shaped }) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -62,7 +78,7 @@ export function registerBoardTools(server: McpServer) {
       try {
         await assertBoardAllowed(boardId)
         const tags = await apiFetch(`/boards/${boardId}/tags`)
-        return { content: [{ type: 'text', text: JSON.stringify(tags, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(tags) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -87,7 +103,7 @@ export function registerBoardTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ name, color })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(tag, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(tag) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -107,7 +123,7 @@ export function registerBoardTools(server: McpServer) {
       try {
         await assertBoardAllowed(boardId)
         const cards = await apiFetch(`/boards/${boardId}/archived-cards`)
-        return { content: [{ type: 'text', text: JSON.stringify(cards, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(cards) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -131,7 +147,7 @@ export function registerBoardTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ name, description, templateId })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(board, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(board) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -159,7 +175,7 @@ export function registerBoardTools(server: McpServer) {
           method: 'PATCH',
           body: JSON.stringify(patch)
         })
-        return { content: [{ type: 'text', text: JSON.stringify(board, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(board) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -170,7 +186,7 @@ export function registerBoardTools(server: McpServer) {
     'clicklocal_delete_board',
     {
       title: 'Excluir board',
-      description: 'Exclui um board com todas as suas colunas e cards. Vai para a lixeira (restaurável por 30 dias com clicklocal_restore_trash_item). Só exclua quando o usuário pedir explicitamente.',
+      description: 'Exclui um board com todas as suas colunas e cards (vai para a lixeira, restaurável por 30 dias com clicklocal_restore_trash_item). NUNCA use sem um pedido explícito do usuário para excluir este board.',
       inputSchema: {
         boardId: z.number().int().positive().describe('ID do board')
       }

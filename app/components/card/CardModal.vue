@@ -2,6 +2,7 @@
 import DOMPurify from 'dompurify'
 import type { UploadImgCallBack } from 'md-editor-v3'
 import { MarkdownView } from '~/lib/markdown-editor'
+import { CARD_PRIORITIES, CARD_PRIORITY_COLORS, CARD_PRIORITY_LABELS, type CardPriority } from '#shared/utils/workflow'
 
 const colorMode = useColorMode()
 const { preferences: editorPreferences } = useEditorPreferences()
@@ -48,6 +49,9 @@ const {
   addTag,
   removeTag,
   setArchived,
+  setPriority,
+  addDependency,
+  removeDependency,
   addChildCard,
   saveTitle,
   uploadMedia
@@ -70,11 +74,20 @@ const currentColumn = computed(() => {
   return id ? boardStore.columns.find(c => c.id === id) ?? null : null
 })
 
+const confirmBlockedMove = useBlockedMoveConfirm()
+
 async function handleMove(cardId: number, columnId: number) {
+  // The open card's blockers are known here; for child cards the server's warning comes back as a toast.
+  if (card.value?.id === cardId) {
+    const blockedBy = card.value.dependencies.blockedBy.filter(b => b.open).map(b => b.id)
+    if (!(await confirmBlockedMove({ cardId, blockedBy, fromColumnId: card.value.columnId, toColumnId: columnId }))) return
+  }
   try {
     const result = await boardStore.moveCard(cardId, columnId)
     const failure = result.failures[0]
     if (failure) toast.add({ title: failure.reason, color: 'error' })
+    const warning = result.warnings?.find(w => w.cardId === cardId)
+    if (warning && card.value?.id !== cardId) toast.add({ title: warning.message, color: 'warning' })
   } catch {
     toast.add({ title: 'Falha ao mudar o status', color: 'error' })
   }
@@ -83,6 +96,36 @@ async function handleMove(cardId: number, columnId: number) {
 
 const { tags: boardTags, createTag } = useBoardTags(boardIdRef)
 const { entries: activityEntries, refresh: refreshActivity } = useActivity(activeCardId)
+
+const priorityItems = computed(() => [
+  ...[...CARD_PRIORITIES].reverse().map(value => ({
+    label: CARD_PRIORITY_LABELS[value],
+    type: 'checkbox' as const,
+    checked: card.value?.priority === value,
+    onSelect: () => handlePriority(value)
+  })),
+  { label: 'Sem prioridade', type: 'checkbox' as const, checked: !card.value?.priority, onSelect: () => handlePriority(null) }
+])
+
+async function handlePriority(priority: CardPriority | null) {
+  if (!card.value || card.value.priority === priority) return
+  await setPriority(priority)
+  await refreshActivity()
+}
+
+async function handleAddDependency(blockerId: number) {
+  try {
+    await addDependency(blockerId)
+    await refreshActivity()
+  } catch (error) {
+    toast.add({ title: (error as { data?: { statusMessage?: string } })?.data?.statusMessage ?? 'Falha ao adicionar bloqueador', color: 'error' })
+  }
+}
+
+async function handleRemoveDependency(blockerId: number) {
+  await removeDependency(blockerId)
+  await refreshActivity()
+}
 
 async function handleToggleArchive() {
   if (!card.value) return
@@ -199,6 +242,16 @@ const lightbox = useTemplateRef('lightbox')
 
 function onMarkdownClick(event: MouseEvent) {
   const target = event.target as HTMLElement
+  // `#123` links: open the card right here (same modal, with Back) instead of reloading the page.
+  const cardRef = target.closest<HTMLAnchorElement>('a.card-ref')
+  if (cardRef && !event.metaKey && !event.ctrlKey) {
+    const id = Number(cardRef.getAttribute('href')?.split('/').pop())
+    if (Number.isSafeInteger(id) && id > 0) {
+      event.preventDefault()
+      if (id !== activeCardId.value) openChild(id)
+    }
+    return
+  }
   if (target.tagName === 'IMG' && target.closest('.md-editor-preview')) {
     lightbox.value?.open((target as HTMLImageElement).src)
   }
@@ -348,6 +401,31 @@ watch(commentsTab, async (tab) => {
                   :color="currentColumn.color"
                   @select="handleMove(card.id, $event)"
                 />
+                <UDropdownMenu :items="priorityItems">
+                  <button
+                    type="button"
+                    title="Prioridade"
+                    class="inline-flex items-center gap-1 text-[11px] font-bold rounded-full px-2 py-0.5 shrink-0 cursor-pointer hover:opacity-80"
+                    :class="card.priority ? '' : 'text-muted bg-muted/60'"
+                    :style="card.priority ? { backgroundColor: `${CARD_PRIORITY_COLORS[card.priority]}26`, color: CARD_PRIORITY_COLORS[card.priority] } : undefined"
+                  >
+                    <UIcon
+                      :name="card.priority === 'urgent' ? 'i-lucide-flame' : 'i-lucide-flag'"
+                      class="size-3"
+                    />
+                    {{ card.priority ? CARD_PRIORITY_LABELS[card.priority] : 'Prioridade' }}
+                  </button>
+                </UDropdownMenu>
+                <span
+                  v-if="card.dependencies.blocked"
+                  class="inline-flex items-center gap-1 text-[11px] font-bold rounded-full px-2 py-0.5 bg-error/15 text-error"
+                >
+                  <UIcon
+                    name="i-lucide-octagon-x"
+                    class="size-3"
+                  />
+                  Bloqueado
+                </span>
               </div>
               <UInput
                 v-if="editingTitle"
@@ -550,6 +628,7 @@ watch(commentsTab, async (tab) => {
                       >
                         <div class="flex items-center justify-between">
                           <span class="flex items-center gap-2 text-[11px] text-muted">
+                            <AgentBadge :actor="comment.actor" />
                             {{ new Date(comment.createdAt).toLocaleString() }}
                             <span
                               v-if="comment.adoCommentId"
@@ -633,6 +712,14 @@ watch(commentsTab, async (tab) => {
                   :ado="card.ado"
                   :subtask-time="card.subtaskTime"
                   @changed="refreshActivity"
+                />
+
+                <DependencyList
+                  :card-id="card.id"
+                  :dependencies="card.dependencies"
+                  @add="handleAddDependency"
+                  @remove="handleRemoveDependency"
+                  @open="openChild"
                 />
 
                 <ChildTaskList

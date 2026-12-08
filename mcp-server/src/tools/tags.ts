@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { assertBoardAllowed, assertCardAllowed } from '../guards/ado-guard.js'
@@ -22,7 +23,7 @@ export function registerTagTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ tagId })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(result) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -73,7 +74,7 @@ export function registerTagTools(server: McpServer) {
           method: 'PATCH',
           body: JSON.stringify(patch)
         })
-        return { content: [{ type: 'text', text: JSON.stringify(tag, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(tag) }] }
       } catch (err) {
         return toToolError(err)
       }

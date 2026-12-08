@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { assertCardAllowed } from '../guards/ado-guard.js'
@@ -18,7 +19,7 @@ export function registerTimeEntryTools(server: McpServer) {
       try {
         await assertCardAllowed(cardId)
         const entries = await apiFetch(`/cards/${cardId}/time-entries`)
-        return { content: [{ type: 'text', text: JSON.stringify(entries, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(entries) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -42,7 +43,7 @@ export function registerTimeEntryTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ source: 'timer', stopOthers: stopOthers === true })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(entry, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(entry) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -69,7 +70,7 @@ export function registerTimeEntryTools(server: McpServer) {
           method: 'PATCH',
           body: JSON.stringify({ stop: true })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(entry, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(entry) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -95,7 +96,7 @@ export function registerTimeEntryTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ source: 'manual', startedAt, durationMs, note })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(entry, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(entry) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -146,7 +147,7 @@ export function registerTimeEntryTools(server: McpServer) {
           method: 'PATCH',
           body: JSON.stringify(patch)
         })
-        return { content: [{ type: 'text', text: JSON.stringify(entry, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(entry) }] }
       } catch (err) {
         return toToolError(err)
       }

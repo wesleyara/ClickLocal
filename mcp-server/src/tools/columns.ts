@@ -1,14 +1,11 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { assertBoardAllowed, assertColumnAllowed } from '../guards/ado-guard.js'
 
 const POSITION_GAP = 1000
-
-interface BoardFull {
-  columns: { id: number }[]
-}
 
 export function registerColumnTools(server: McpServer) {
   server.registerTool(
@@ -28,7 +25,7 @@ export function registerColumnTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ name })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(column, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(column) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -39,24 +36,26 @@ export function registerColumnTools(server: McpServer) {
     'clicklocal_update_column',
     {
       title: 'Atualizar coluna',
-      description: 'Renomeia e/ou altera a cor de uma coluna.',
+      description: 'Renomeia, muda a cor, a categoria (todo/doing/done: base de bloqueio, próxima task e métricas) ou o limite WIP de uma coluna.',
       inputSchema: {
         columnId: z.number().int().positive().describe('ID da coluna'),
         name: z.string().min(1).optional(),
-        color: z.string().min(1).optional().describe('Cor (ex: hex #6d5ce8)')
+        color: z.string().min(1).optional().describe('Cor (ex: hex #6d5ce8)'),
+        category: z.enum(['todo', 'doing', 'done']).optional().describe('Etapa: todo (a fazer), doing (em andamento/validação), done (feito)'),
+        wipLimit: z.number().int().positive().nullable().optional().describe('Limite WIP (só destaca o contador ao passar; null remove)')
       }
     },
     async ({ columnId, ...patch }) => {
       try {
         if (Object.keys(patch).length === 0) {
-          throw new Error('Informe name e/ou color para atualizar.')
+          throw new Error('Informe name, color, category ou wipLimit para atualizar.')
         }
         await assertColumnAllowed(columnId)
         const column = await apiFetch(`/columns/${columnId}`, {
           method: 'PATCH',
           body: JSON.stringify(patch)
         })
-        return { content: [{ type: 'text', text: JSON.stringify(column, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(column) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -67,7 +66,7 @@ export function registerColumnTools(server: McpServer) {
     'clicklocal_delete_column',
     {
       title: 'Excluir coluna',
-      description: 'Exclui uma coluna. Atenção: os cards da coluna também são excluídos. Vai para a lixeira (restaurável por 30 dias com clicklocal_restore_trash_item). Só exclua quando o usuário pedir explicitamente.',
+      description: 'Exclui uma coluna e TODOS os seus cards (vai para a lixeira, restaurável por 30 dias com clicklocal_restore_trash_item). NUNCA use sem um pedido explícito do usuário para excluir esta coluna.',
       inputSchema: {
         columnId: z.number().int().positive().describe('ID da coluna')
       }
@@ -96,8 +95,8 @@ export function registerColumnTools(server: McpServer) {
     async ({ boardId, orderedColumnIds }) => {
       try {
         await assertBoardAllowed(boardId)
-        const full = await apiFetch<BoardFull>(`/boards/${boardId}/full`)
-        const existing = full.columns.map(c => c.id)
+        const columns = await apiFetch<{ id: number }[]>(`/boards/${boardId}/columns`)
+        const existing = columns.map(c => c.id)
         const sameSet = existing.length === orderedColumnIds.length
           && new Set(orderedColumnIds).size === orderedColumnIds.length
           && existing.every(id => orderedColumnIds.includes(id))

@@ -29,6 +29,10 @@ model BoardColumn {
   color            String   @default("#6d5ce8")
   position         Int
   adoStateCategory String?  @map("ado_state_category")
+  /// Workflow stage for every column, ADO or not: "todo", "doing" or "done". Drives blocked, metrics and "next task".
+  category         String   @default("todo")
+  /// Soft WIP limit: the column counter turns red past it, nothing is ever blocked.
+  wipLimit         Int?     @map("wip_limit")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
@@ -81,11 +85,15 @@ model Card {
   description String?
   position    Int
   dueDate     DateTime? @map("due_date")
+  /// "low", "medium", "high", "urgent" or null (no priority).
+  priority    String?
   archived    Boolean   @default(false)
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
   column      BoardColumn        @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  blockedBy   CardDependency[]   @relation("DependencyCard")
+  blocking    CardDependency[]   @relation("DependencyBlocker")
   parent      Card?              @relation("CardChildren", fields: [parentId], references: [id], onDelete: Cascade)
   children    Card[]             @relation("CardChildren")
   subtasks    Subtask[]
@@ -97,6 +105,20 @@ model Card {
   ado         AdoWorkItem?
 
   @@map("cards")
+}
+
+/// "cardId is blocked by blockerId". Only warns: moving a blocked card forward is never prevented.
+model CardDependency {
+  cardId    Int      @map("card_id")
+  blockerId Int      @map("blocker_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  card    Card @relation("DependencyCard", fields: [cardId], references: [id], onDelete: Cascade)
+  blocker Card @relation("DependencyBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@id([cardId, blockerId])
+  @@index([blockerId])
+  @@map("card_dependencies")
 }
 
 model Attachment {
@@ -118,6 +140,8 @@ model Comment {
   cardId       Int      @map("card_id")
   body         String
   adoCommentId Int?     @map("ado_comment_id")
+  /// Who wrote it: null for the user in the web UI, otherwise the agent from the X-ClickLocal-Actor header.
+  actor        String?
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -186,6 +210,8 @@ model ActivityLogEntry {
   cardId    Int      @map("card_id")
   eventType String   @map("event_type")
   payload   String?
+  /// Who made the change: null for the user in the web UI, otherwise the agent from the X-ClickLocal-Actor header.
+  actor     String?
   createdAt DateTime @default(now()) @map("created_at")
 
   card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)

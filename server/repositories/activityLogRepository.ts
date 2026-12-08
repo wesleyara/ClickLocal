@@ -1,5 +1,6 @@
 import type { DbClient } from '../utils/db'
 import { db } from '../utils/db'
+import { currentActor } from '../utils/actor'
 
 export const activityLogRepository = {
   findByCardId(cardId: number) {
@@ -11,6 +12,7 @@ export const activityLogRepository = {
       data: {
         eventType,
         payload: payload === undefined ? undefined : JSON.stringify(payload),
+        actor: currentActor(),
         card: { connect: { id: cardId } }
       }
     })

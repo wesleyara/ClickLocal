@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { getAdoProtectedBoardId } from '../guards/ado-guard.js'
@@ -27,7 +28,7 @@ export function registerTrashTools(server: McpServer) {
     },
     async () => {
       try {
-        return { content: [{ type: 'text', text: JSON.stringify(await visibleTrash(), null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(await visibleTrash()) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -49,7 +50,7 @@ export function registerTrashTools(server: McpServer) {
           throw new Error(`Item ${trashItemId} não está na lixeira`)
         }
         const result = await apiFetch(`/trash/${trashItemId}/restore`, { method: 'POST' })
-        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(result) }] }
       } catch (err) {
         return toToolError(err)
       }

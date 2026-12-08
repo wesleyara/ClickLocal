@@ -1,8 +1,12 @@
+import type { CardPriority } from '#shared/utils/workflow'
+
 export interface CardComment {
   id: number
   cardId: number
   body: string
   adoCommentId: number | null
+  /** null: written by the user; otherwise the agent that wrote it through the MCP. */
+  actor: string | null
   createdAt: string
   updatedAt: string
 }
@@ -55,13 +59,36 @@ export interface CardAdoSummary {
   supportsCompletedWork: boolean
 }
 
+export interface CardDependencySummary {
+  id: number
+  title: string
+  archived: boolean
+  columnId: number
+  boardId: number
+  priority: CardPriority | null
+  columnName: string
+  columnColor: string
+  category: string
+  /** Still blocking: not archived and not in a "done" column. */
+  open: boolean
+}
+
+export interface CardDependencies {
+  blocked: boolean
+  blockedBy: CardDependencySummary[]
+  blocking: CardDependencySummary[]
+}
+
 export interface CardDetail {
   id: number
   columnId: number
+  boardId: number | null
   title: string
   description: string | null
   position: number
   dueDate: string | null
+  priority: CardPriority | null
+  dependencies: CardDependencies
   archived: boolean
   comments: CardComment[]
   subtasks: CardSubtask[]
@@ -179,6 +206,22 @@ export function useCard(id: Ref<number | null>) {
     card.value.tags = card.value.tags.filter(t => t.id !== tagId)
   }
 
+  async function setPriority(priority: CardPriority | null) {
+    if (!card.value) return
+    await $fetch(`/api/cards/${card.value.id}`, { method: 'PATCH', body: { priority } })
+    card.value.priority = priority
+  }
+
+  async function addDependency(blockerId: number) {
+    if (!card.value) return
+    card.value.dependencies = await $fetch<CardDependencies>(`/api/cards/${card.value.id}/dependencies`, { method: 'POST', body: { blockerId } })
+  }
+
+  async function removeDependency(blockerId: number) {
+    if (!card.value) return
+    card.value.dependencies = await $fetch<CardDependencies>(`/api/cards/${card.value.id}/dependencies/${blockerId}`, { method: 'DELETE' })
+  }
+
   async function setArchived(archived: boolean) {
     if (!card.value) return
     await $fetch(`/api/cards/${card.value.id}`, { method: 'PATCH', body: { archived } })
@@ -241,6 +284,9 @@ export function useCard(id: Ref<number | null>) {
     addTag,
     removeTag,
     setArchived,
+    setPriority,
+    addDependency,
+    removeDependency,
     addChildCard,
     uploadMedia
   }

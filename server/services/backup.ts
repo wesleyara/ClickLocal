@@ -246,6 +246,26 @@ export async function runDailyBackupIfDue(now = new Date()) {
   }
 }
 
+/** Keeps this many on-demand snapshots (`manual-*`); older ones are deleted when a new one is taken. */
+const KEEP_MANUAL = 10
+
+/** On-demand snapshot (e.g. asked by an agent before a risky change) saved to data/backups as `manual-<date>.zip`. */
+export async function createManualBackup(now = new Date()) {
+  if (restoring) throw new Error('A restore is in progress')
+  const { dir, zipPath } = await createBackupFile()
+  try {
+    await mkdir(BACKUPS_DIR, { recursive: true })
+    const name = `manual-${backupTimestamp(now)}.zip`
+    await moveFile(zipPath, join(BACKUPS_DIR, name))
+    const manual = (await listBackupDir()).filter(n => n.startsWith('manual-') && parseBackupName(n)).sort().reverse()
+    await Promise.all(manual.slice(KEEP_MANUAL).map(old => unlink(join(BACKUPS_DIR, old)).catch(() => {})))
+    const { size } = await stat(join(BACKUPS_DIR, name))
+    return { name, kind: 'manual' as const, createdAt: now, size }
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+
 /** Backups the app wrote to data/backups (automatic, pre-restore and pre-migration), newest first. */
 export async function listStoredBackups() {
   const names = await listBackupDir()

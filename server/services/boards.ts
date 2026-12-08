@@ -3,6 +3,7 @@ import { boardRepository } from '../repositories/boardRepository'
 import { nextPosition } from '../utils/position'
 import { resolveTemplate, templateToBoardCreateData } from './boardTemplates'
 import { trashBoard } from './trash'
+import { openBlockersByCard } from './dependencies'
 
 export async function listBoards() {
   const boards = await boardRepository.findMany()
@@ -62,6 +63,7 @@ export async function getBoardFull(id: number) {
   if (!board) return null
 
   const { columns, ...rest } = board
+  const blockers = await openBlockersByCard(columns.flatMap(c => c.cards.map(card => card.id)))
   const columnById = new Map(columns.map(c => [c.id, c]))
   return {
     board: rest,
@@ -77,6 +79,7 @@ export async function getBoardFull(id: number) {
           .map(([columnId, count]) => ({ columnId, count, name: columnById.get(columnId)?.name ?? '', color: columnById.get(columnId)?.color ?? null }))
           .sort((a, b) => (columnById.get(a.columnId)?.position ?? 0) - (columnById.get(b.columnId)?.position ?? 0)),
         tags: tags.map(t => t.tag),
+        blockedBy: blockers.get(card.id) ?? [],
         hasRunningTimer: timeEntries.length > 0,
         runningTimerStartedAt: timeEntries[0]?.startedAt ?? null,
         ado

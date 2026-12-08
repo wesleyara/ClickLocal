@@ -1,11 +1,21 @@
-import { createCard } from '../../services/cards'
+import { CardInputError, createCard } from '../../services/cards'
+import { CardFieldError, parseCardFields } from '../../utils/cardInput'
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody<{ columnId?: number, title?: string, description?: string }>(event)
+  const body = await readBody<Record<string, unknown>>(event) ?? {}
 
-  if (!body?.columnId || !body?.title?.trim()) {
+  if (typeof body.title !== 'string' || !body.title.trim()) {
     throw createError({ statusCode: 400, statusMessage: 'columnId and title are required' })
   }
 
-  return createCard(body.columnId, { title: body.title, description: body.description })
+  try {
+    const { columnId, ...fields } = parseCardFields(body)
+    if (!columnId) throw new CardFieldError('columnId and title are required')
+    return await createCard(columnId, { title: body.title, ...fields })
+  } catch (error) {
+    if (error instanceof CardFieldError || error instanceof CardInputError) {
+      throw createError({ statusCode: 400, statusMessage: error.message })
+    }
+    throw error
+  }
 })

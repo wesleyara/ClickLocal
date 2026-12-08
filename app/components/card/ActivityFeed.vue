@@ -21,6 +21,12 @@ function describe(entry: ActivityEntry): { icon: string, text: string } {
       return { icon: 'i-lucide-arrow-right-left', text: 'Moved to another column' }
     case 'due_date_changed':
       return { icon: 'i-lucide-calendar', text: payload.to ? 'Changed the due date' : 'Removed the due date' }
+    case 'priority_changed':
+      return { icon: 'i-lucide-flag', text: payload.to ? `Set priority to ${String(payload.to)}` : 'Removed the priority' }
+    case 'dependency_added':
+      return { icon: 'i-lucide-octagon-x', text: `Blocked by #${payload.blockerId} "${payload.title}"` }
+    case 'dependency_removed':
+      return { icon: 'i-lucide-octagon-minus', text: `No longer blocked by #${payload.blockerId}` }
     case 'card_archived':
       return { icon: 'i-lucide-archive', text: 'Archived the card' }
     case 'card_unarchived':
@@ -80,7 +86,8 @@ function describe(entry: ActivityEntry): { icon: string, text: string } {
         </div>
         <div class="text-[12.5px] leading-snug">
           {{ describe(entry).text }}
-          <div class="text-[11px] text-muted">
+          <div class="text-[11px] text-muted flex items-center gap-1.5 flex-wrap">
+            <AgentBadge :actor="entry.actor" />
             {{ new Date(entry.createdAt).toLocaleString() }}
           </div>
         </div>

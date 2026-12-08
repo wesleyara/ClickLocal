@@ -4,7 +4,7 @@ import { TrashRestoreError, buildRestorePlan, isExpired, orderParentsFirst, type
 const at = '2026-12-01T10:00:00.000Z'
 
 function card(id: number, columnId: number, parentId: number | null = null) {
-  return { id, columnId, parentId, title: `card ${id}`, description: null, position: id * 1000, dueDate: null, archived: false, createdAt: at, updatedAt: at }
+  return { id, columnId, parentId, title: `card ${id}`, description: null, position: id * 1000, dueDate: null, priority: null, archived: false, createdAt: at, updatedAt: at }
 }
 
 function snapshot(partial: Partial<TrashSnapshot>): TrashSnapshot {
@@ -75,12 +75,12 @@ describe('buildRestorePlan', () => {
   })
 
   it('refuses a column whose board is gone', () => {
-    const column = { id: 20, boardId: 2, name: 'Doing', color: '#000000', position: 1000, adoStateCategory: null, createdAt: at, updatedAt: at }
+    const column = { id: 20, boardId: 2, name: 'Doing', color: '#000000', position: 1000, adoStateCategory: null, category: 'todo', wipLimit: null, createdAt: at, updatedAt: at }
     expect(() => buildRestorePlan(snapshot({ columns: [column] }), context())).toThrow(/Restaure o board primeiro/)
   })
 
   it('keeps cards inside a restored column even though the column does not exist yet', () => {
-    const column = { id: 20, boardId: 1, name: 'Doing', color: '#000000', position: 1000, adoStateCategory: null, createdAt: at, updatedAt: at }
+    const column = { id: 20, boardId: 1, name: 'Doing', color: '#000000', position: 1000, adoStateCategory: null, category: 'todo', wipLimit: null, createdAt: at, updatedAt: at }
     const plan = buildRestorePlan(snapshot({ columns: [column], cards: [card(1, 20)] }), context({ fallbackColumnId: null }))
     expect(plan.cards[0]!.columnId).toBe(20)
   })
@@ -112,6 +112,21 @@ describe('buildRestorePlan', () => {
       context({ existingAdoIds: new Set([100]) })
     )
     expect(plan.adoWorkItems.map(w => w.adoId)).toEqual([200])
+  })
+})
+
+describe('buildRestorePlan dependencies', () => {
+  it('keeps a link only when the card on its other end exists', () => {
+    const link = (cardId: number, blockerId: number) => ({ cardId, blockerId, createdAt: at })
+    const plan = buildRestorePlan(
+      snapshot({ cards: [card(1, 10), card(2, 10)], dependencies: [link(1, 2), link(1, 50), link(60, 1), link(2, 70)] }),
+      context({ existingCardIds: new Set([50, 60]) })
+    )
+    expect(plan.dependencies).toEqual([link(1, 2), link(1, 50), link(60, 1)])
+  })
+
+  it('accepts snapshots from before dependencies existed', () => {
+    expect(buildRestorePlan(snapshot({ cards: [card(1, 10)] }), context()).dependencies).toEqual([])
   })
 })
 

@@ -33,11 +33,11 @@ describe('createBoard with a template', () => {
     expect(data.name).toBe('Capp')
     expect(data.position).toBe(2000)
     expect(data.columns.create).toEqual([
-      { name: 'TO-DO', color: '#6d5ce8', position: 1000 },
-      { name: 'Bugs', color: '#dc4c4c', position: 2000 },
-      { name: 'In-progress', color: '#3b82f6', position: 3000 },
-      { name: 'Testing', color: '#c17a1f', position: 4000 },
-      { name: 'Done', color: '#16a34a', position: 5000 }
+      { name: 'TO-DO', color: '#6d5ce8', category: 'todo', position: 1000 },
+      { name: 'Bugs', color: '#dc4c4c', category: 'todo', position: 2000 },
+      { name: 'In-progress', color: '#3b82f6', category: 'doing', position: 3000 },
+      { name: 'Testing', color: '#c17a1f', category: 'doing', position: 4000 },
+      { name: 'Done', color: '#16a34a', category: 'done', position: 5000 }
     ])
   })
 
@@ -52,7 +52,7 @@ describe('createBoard with a template', () => {
     await createBoard({ name: 'X', templateId: '7' })
 
     const data = boardCreate.mock.calls[0]![0]
-    expect(data.columns.create).toEqual([{ name: 'A', color: '#111111', position: 1000 }])
+    expect(data.columns.create).toEqual([{ name: 'A', color: '#111111', category: 'todo', position: 1000 }])
     expect(data.tags.create).toEqual([{ name: 'urgente', color: '#222222' }])
   })
 

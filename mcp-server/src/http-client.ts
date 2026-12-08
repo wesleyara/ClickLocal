@@ -15,7 +15,7 @@ export async function apiFetch<T = unknown>(path: string, init?: RequestInit): P
   try {
     res = await fetch(url, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers }
+      headers: { 'Content-Type': 'application/json', 'X-ClickLocal-Actor': encodeURIComponent(config.actor), ...init?.headers }
     })
   } catch {
     throw new ClickLocalUnreachableError(

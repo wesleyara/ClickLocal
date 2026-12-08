@@ -5,26 +5,44 @@ interface AzureDevOpsConnection {
   boardId: number | null
 }
 
-interface BoardFullColumn {
-  id: number
-}
-
-interface BoardFull {
-  columns: BoardFullColumn[]
-}
-
 interface Card {
   id: number
   columnId: number
+  boardId: number | null
+  [key: string]: unknown
 }
 
-async function loadAdoProtectedScope(): Promise<{ boardId: number | null, columnIds: Set<number> }> {
+interface Scope {
+  boardId: number | null
+  columnIds: Set<number>
+}
+
+/**
+ * The protected scope barely ever changes, but a batch tool may check dozens of cards: keep it for a few seconds so one
+ * tool call costs one lookup, and only fetch the board's columns (never the whole board with its cards).
+ */
+const SCOPE_TTL_MS = 5000
+let cached: { at: number, scope: Promise<Scope> } | null = null
+
+async function fetchScope(): Promise<Scope> {
   const conn = await apiFetch<AzureDevOpsConnection | null>('/integrations/azure-devops')
   const boardId = conn?.boardId ?? null
   if (boardId == null) return { boardId: null, columnIds: new Set<number>() }
 
-  const full = await apiFetch<BoardFull>(`/boards/${boardId}/full`)
-  return { boardId, columnIds: new Set(full.columns.map(c => c.id)) }
+  const columns = await apiFetch<{ id: number }[]>(`/boards/${boardId}/columns`)
+  return { boardId, columnIds: new Set(columns.map(c => c.id)) }
+}
+
+function loadAdoProtectedScope(): Promise<Scope> {
+  if (!cached || Date.now() - cached.at > SCOPE_TTL_MS) {
+    const scope = fetchScope()
+    cached = { at: Date.now(), scope }
+    // never cache a failure
+    scope.catch(() => {
+      if (cached?.scope === scope) cached = null
+    })
+  }
+  return cached.scope
 }
 
 export async function getAdoProtectedBoardId(): Promise<number | null> {
@@ -42,8 +60,11 @@ export async function assertColumnAllowed(columnId: number): Promise<void> {
   if (scope.columnIds.has(columnId)) throw new AdoBoardBlockedError()
 }
 
+/** Fetches the card (its detail is usually what the tool returns anyway) and checks its board. */
 export async function assertCardAllowed(cardId: number): Promise<Card> {
-  const card = await apiFetch<Card>(`/cards/${cardId}`)
-  await assertColumnAllowed(card.columnId)
+  const [card, scope] = await Promise.all([apiFetch<Card>(`/cards/${cardId}`), loadAdoProtectedScope()])
+  if (scope.columnIds.has(card.columnId) || (card.boardId != null && card.boardId === scope.boardId)) {
+    throw new AdoBoardBlockedError()
+  }
   return card
 }

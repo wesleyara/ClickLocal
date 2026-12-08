@@ -1,3 +1,5 @@
+import type { CardPriority, ColumnCategory } from '#shared/utils/workflow'
+
 export interface BoardTag {
   id: number
   boardId: number
@@ -29,7 +31,10 @@ export interface BoardCard {
   description: string | null
   position: number
   dueDate: string | null
+  priority: CardPriority | null
   archived: boolean
+  /** Ids of the cards still blocking this one (not done, not archived). */
+  blockedBy: number[]
   subtaskCount: number
   subtaskDoneCount: number
   childCount: number
@@ -47,6 +52,8 @@ export interface BoardColumnWithCards {
   color: string
   position: number
   adoStateCategory: string | null
+  category: ColumnCategory
+  wipLimit: number | null
   cards: BoardCard[]
 }
 
@@ -139,7 +146,7 @@ export const useBoardStore = defineStore('board', {
       this.columns.push({ ...column, cards: [] })
     },
 
-    async updateColumn(id: number, input: { name?: string, color?: string, adoStateCategory?: string | null }) {
+    async updateColumn(id: number, input: { name?: string, color?: string, adoStateCategory?: string | null, category?: ColumnCategory, wipLimit?: number | null }) {
       await $fetch(`/api/columns/${id}`, { method: 'PATCH', body: input })
       const column = this.columns.find(c => c.id === id)
       if (column) Object.assign(column, input)
@@ -152,12 +159,12 @@ export const useBoardStore = defineStore('board', {
     },
 
     async createCard(columnId: number, title: string) {
-      const card = await $fetch<Omit<BoardCard, 'subtaskCount' | 'subtaskDoneCount' | 'childCount' | 'tags' | 'hasRunningTimer' | 'runningTimerStartedAt' | 'ado'>>('/api/cards', {
+      const card = await $fetch<Omit<BoardCard, 'subtaskCount' | 'subtaskDoneCount' | 'childCount' | 'childrenByColumn' | 'tags' | 'blockedBy' | 'hasRunningTimer' | 'runningTimerStartedAt' | 'ado'>>('/api/cards', {
         method: 'POST',
         body: { columnId, title }
       })
       const column = this.columns.find(c => c.id === columnId)
-      if (column) column.cards.push({ ...card, subtaskCount: 0, subtaskDoneCount: 0, childCount: 0, tags: [], hasRunningTimer: false, runningTimerStartedAt: null, ado: null })
+      if (column) column.cards.push({ ...card, subtaskCount: 0, subtaskDoneCount: 0, childCount: 0, childrenByColumn: [], tags: [], blockedBy: [], hasRunningTimer: false, runningTimerStartedAt: null, ado: null })
     },
 
     async syncAdo() {
@@ -202,7 +209,7 @@ export const useBoardStore = defineStore('board', {
     async moveCard(cardId: number, columnId: number) {
       const target = this.columns.find(c => c.id === columnId)
       const position = Math.max(0, ...(target?.cards.map(c => c.position) ?? [])) + 1000
-      const result = await $fetch<{ failures: { cardId: number, reason: string }[] }>('/api/cards/reorder', {
+      const result = await $fetch<{ failures: { cardId: number, reason: string }[], warnings?: { cardId: number, message: string }[] }>('/api/cards/reorder', {
         method: 'PATCH',
         body: [{ id: cardId, columnId, position }]
       })

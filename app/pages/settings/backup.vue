@@ -10,13 +10,14 @@ interface RestoreResult {
 
 interface StoredBackup {
   name: string
-  kind: 'auto' | 'pre-restore' | 'pre-migrate'
+  kind: 'auto' | 'manual' | 'pre-restore' | 'pre-migrate'
   createdAt: string
   size: number
 }
 
 const STORED_KIND = {
   'auto': 'Diário',
+  'manual': 'Sob demanda',
   'pre-restore': 'Antes de restaurar',
   'pre-migrate': 'Antes de migração'
 } as const

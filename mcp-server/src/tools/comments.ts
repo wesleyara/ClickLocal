@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { toJson } from '../format.js'
 import { apiFetch } from '../http-client.js'
 import { toToolError } from '../errors.js'
 import { assertCardAllowed } from '../guards/ado-guard.js'
@@ -18,7 +19,7 @@ export function registerCommentTools(server: McpServer) {
       try {
         await assertCardAllowed(cardId)
         const comments = await apiFetch(`/cards/${cardId}/comments`)
-        return { content: [{ type: 'text', text: JSON.stringify(comments, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(comments) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -42,7 +43,7 @@ export function registerCommentTools(server: McpServer) {
           method: 'POST',
           body: JSON.stringify({ body })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(comment, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(comment) }] }
       } catch (err) {
         return toToolError(err)
       }
@@ -67,7 +68,7 @@ export function registerCommentTools(server: McpServer) {
           method: 'PATCH',
           body: JSON.stringify({ body })
         })
-        return { content: [{ type: 'text', text: JSON.stringify(comment, null, 2) }] }
+        return { content: [{ type: 'text', text: toJson(comment) }] }
       } catch (err) {
         return toToolError(err)
       }

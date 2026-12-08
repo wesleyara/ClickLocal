@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BoardCard } from '~/composables/useBoardStore'
 import type { CardChildSummary } from '~/composables/useCard'
+import { CARD_PRIORITY_COLORS, CARD_PRIORITY_LABELS } from '#shared/utils/workflow'
 
 const props = defineProps<{ card: BoardCard }>()
 const emit = defineEmits<{ delete: [id: number], open: [id: number] }>()
@@ -89,9 +90,32 @@ const runningElapsed = computed(() => {
       />
     </div>
     <div
-      v-if="card.tags.length"
+      v-if="card.tags.length || card.priority || card.blockedBy.length"
       class="flex items-center gap-1.5 flex-wrap"
     >
+      <span
+        v-if="card.blockedBy.length"
+        class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-error/15 text-error flex items-center gap-1"
+        :title="`Bloqueado por ${card.blockedBy.map(id => `#${id}`).join(', ')}`"
+      >
+        <UIcon
+          name="i-lucide-octagon-x"
+          class="size-3"
+        />
+        Bloqueado
+      </span>
+      <span
+        v-if="card.priority"
+        class="text-[11px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1"
+        :style="{ background: `${CARD_PRIORITY_COLORS[card.priority]}1a`, color: CARD_PRIORITY_COLORS[card.priority] }"
+        :title="`Prioridade ${CARD_PRIORITY_LABELS[card.priority].toLowerCase()}`"
+      >
+        <UIcon
+          :name="card.priority === 'urgent' ? 'i-lucide-flame' : 'i-lucide-flag'"
+          class="size-3"
+        />
+        {{ CARD_PRIORITY_LABELS[card.priority] }}
+      </span>
       <span
         v-for="tag in card.tags"
         :key="tag.id"

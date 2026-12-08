@@ -3,6 +3,7 @@ import { boardRepository } from '../../repositories/boardRepository'
 import { connectionData, listProjects } from '../../utils/azureDevOps'
 import { db } from '../../utils/db'
 import { nextPosition } from '../../utils/position'
+import { inferColumnCategory } from '../../../shared/utils/workflow'
 
 export type AdoWriteMode = 'readonly' | 'dry-run' | 'write'
 
@@ -63,7 +64,7 @@ export async function saveConnection(input: { orgUrl: string, pat: string }) {
       for (const { name, category } of DEFAULT_COLUMNS) {
         position = nextPosition(position)
         await tx.boardColumn.create({
-          data: { name, position, boardId: board.id, adoStateCategory: category }
+          data: { name, position, boardId: board.id, adoStateCategory: category, category: inferColumnCategory(name, category) }
         })
       }
     }

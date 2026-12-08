@@ -22,6 +22,11 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  nitro: {
+    // useEvent() anywhere in the server: lets the activity log know who (user or agent) made a change.
+    experimental: { asyncContext: true }
+  },
+
   eslint: {
     config: {
       stylistic: {

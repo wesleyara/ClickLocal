@@ -3,6 +3,8 @@ export interface ActivityEntry {
   cardId: number
   eventType: string
   payload: Record<string, unknown> | null
+  /** null: done by the user in the web UI; otherwise the agent that did it through the MCP. */
+  actor: string | null
   createdAt: string
 }
 

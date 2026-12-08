@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import type { BoardCard, BoardColumnWithCards } from '~/composables/useBoardStore'
+import { COLUMN_CATEGORIES, COLUMN_CATEGORY_LABELS, type ColumnCategory } from '#shared/utils/workflow'
 
 const props = withDefaults(defineProps<{
   column: BoardColumnWithCards
@@ -46,6 +47,17 @@ const editing = ref(false)
 const editName = ref('')
 const editColor = ref('')
 const editAdoStateCategory = ref<string | null>(null)
+const editCategory = ref<ColumnCategory>('todo')
+const editWipLimit = ref<number | null>(null)
+
+const CATEGORY_ITEMS = COLUMN_CATEGORIES.map(value => ({ label: COLUMN_CATEGORY_LABELS[value], value }))
+const CATEGORY_ICONS: Record<ColumnCategory, string> = {
+  todo: 'i-lucide-circle-dashed',
+  doing: 'i-lucide-circle-dot',
+  done: 'i-lucide-circle-check'
+}
+
+const overWip = computed(() => props.column.wipLimit != null && props.column.cards.length > props.column.wipLimit)
 
 const ADO_STATE_CATEGORIES = [
   { label: 'Nenhum', value: null },
@@ -59,13 +71,22 @@ function openEdit() {
   editName.value = props.column.name
   editColor.value = props.column.color
   editAdoStateCategory.value = props.column.adoStateCategory
+  editCategory.value = props.column.category
+  editWipLimit.value = props.column.wipLimit
   editing.value = true
 }
 
 async function saveEdit() {
   const name = editName.value.trim()
   if (!name) return
-  await store.updateColumn(props.column.id, { name, color: editColor.value, adoStateCategory: editAdoStateCategory.value })
+  const wip = Number(editWipLimit.value)
+  await store.updateColumn(props.column.id, {
+    name,
+    color: editColor.value,
+    adoStateCategory: editAdoStateCategory.value,
+    category: editCategory.value,
+    wipLimit: Number.isSafeInteger(wip) && wip > 0 ? wip : null
+  })
   editing.value = false
 }
 
@@ -116,6 +137,11 @@ defineExpose({
             :style="{ background: column.color }"
           />
           <span class="text-[13px] font-bold truncate">{{ column.name }}</span>
+          <UIcon
+            :name="CATEGORY_ICONS[column.category]"
+            class="size-3 shrink-0 text-muted"
+            :title="`Categoria: ${COLUMN_CATEGORY_LABELS[column.category]}`"
+          />
           <span
             v-if="column.adoStateCategory"
             class="text-[10px] font-bold rounded-md px-1.5 py-0.5 shrink-0 bg-primary/10 text-primary flex items-center gap-1"
@@ -129,8 +155,10 @@ defineExpose({
           </span>
           <span
             class="text-[11px] font-bold rounded-md px-1.5 py-0.5 shrink-0"
-            :style="{ color: column.color, background: `${column.color}1a` }"
-          >{{ column.cards.length }}</span>
+            :class="overWip ? 'bg-error/15 text-error' : ''"
+            :style="overWip ? undefined : { color: column.color, background: `${column.color}1a` }"
+            :title="column.wipLimit ? (overWip ? `Acima do limite WIP (${column.wipLimit})` : `Limite WIP: ${column.wipLimit}`) : undefined"
+          >{{ column.cards.length }}<template v-if="column.wipLimit">/{{ column.wipLimit }}</template></span>
         </button>
 
         <template #content>
@@ -149,6 +177,26 @@ defineExpose({
                 class="size-5 rounded-full"
                 :style="{ background: color, outline: editColor === color ? `2px solid ${color}` : 'none', outlineOffset: '2px' }"
                 @click="editColor = color"
+              />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-bold text-muted">Categoria</label>
+              <USelect
+                v-model="editCategory"
+                :items="CATEGORY_ITEMS"
+                value-key="value"
+                size="sm"
+              />
+            </div>
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-bold text-muted">Limite WIP (vazio = sem limite)</label>
+              <UInput
+                v-model.number="editWipLimit"
+                type="number"
+                min="1"
+                placeholder="Sem limite"
+                size="sm"
+                @keydown.enter="saveEdit"
               />
             </div>
             <div

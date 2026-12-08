@@ -3,6 +3,7 @@ import { boardTemplateRepository } from '../repositories/boardTemplateRepository
 import type { BoardTemplateDefinition } from '../utils/boardTemplates'
 import { BUILTIN_TEMPLATES, BUILTIN_TEMPLATE_PREFIX } from '../utils/boardTemplates'
 import { nextPosition } from '../utils/position'
+import { inferColumnCategory } from '../../shared/utils/workflow'
 
 type SavedTemplate = NonNullable<Awaited<ReturnType<typeof boardTemplateRepository.findById>>>
 
@@ -41,7 +42,7 @@ export function templateToBoardCreateData(template: BoardTemplateDefinition) {
     columns: {
       create: template.columns.map((column) => {
         position = nextPosition(position)
-        return { name: column.name, color: column.color, position }
+        return { name: column.name, color: column.color, position, category: inferColumnCategory(column.name) }
       })
     },
     tags: { create: template.tags.map(({ name, color }) => ({ name, color })) }

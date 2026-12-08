@@ -1,10 +1,13 @@
 import type { Prisma } from '@prisma/client'
 import { azureDevOpsRepository } from '../repositories/azureDevOpsRepository'
 import { cardRepository } from '../repositories/cardRepository'
+import { columnRepository } from '../repositories/columnRepository'
+import type { CardPriority } from '../../shared/utils/workflow'
 import { timeEntryRepository } from '../repositories/timeEntryRepository'
 import { descendantIds } from '../utils/cardTree'
 import { pushStateForMoves } from './azureDevOps/state'
 import { trashCard } from './trash'
+import { blockedMoveWarnings, listDependencies } from './dependencies'
 import { logActivity } from '../utils/activity'
 import { db } from '../utils/db'
 import { nextPosition } from '../utils/position'
@@ -21,8 +24,12 @@ export async function getCard(id: number) {
   const subtaskIds = descendantIds(await cardRepository.findHierarchy(), id)
   const subtaskEntries = subtaskIds.length ? await timeEntryRepository.findByCardIds(subtaskIds) : []
 
+  const column = await columnRepository.findById(rest.columnId)
+
   return {
     ...rest,
+    boardId: column?.boardId ?? null,
+    dependencies: await listDependencies(id),
     // time tracked on subtasks (any depth) counts towards this card
     subtaskTime: {
       durationMs: subtaskEntries.reduce((sum, e) => sum + (e.durationMs ?? 0), 0),
@@ -42,14 +49,45 @@ export async function getCard(id: number) {
   }
 }
 
-export async function createCard(columnId: number, input: { title: string, description?: string | null }) {
+/** Optional fields a card can be created with, besides its title. */
+export interface NewCardFields {
+  description?: string | null
+  dueDate?: string | null
+  priority?: CardPriority | null
+  tagIds?: number[]
+}
+
+export class CardInputError extends Error {}
+
+/** Tags must belong to the board the card lives on. */
+async function assertTagsOnBoard(columnId: number, tagIds: number[] | undefined) {
+  if (!tagIds?.length) return
+  const column = await columnRepository.findById(columnId)
+  if (!column) throw new CardInputError('Column not found')
+  const tags = await db.tag.findMany({ where: { id: { in: tagIds }, boardId: column.boardId }, select: { id: true } })
+  const found = new Set(tags.map(t => t.id))
+  const missing = tagIds.filter(id => !found.has(id))
+  if (missing.length) throw new CardInputError(`Tags not found on this board: ${missing.join(', ')}`)
+}
+
+function newCardData(input: NewCardFields) {
+  return {
+    description: input.description?.trim() || null,
+    dueDate: input.dueDate ? new Date(input.dueDate) : null,
+    priority: input.priority ?? null,
+    ...(input.tagIds?.length ? { tags: { create: [...new Set(input.tagIds)].map(tagId => ({ tag: { connect: { id: tagId } } })) } } : {})
+  }
+}
+
+export async function createCard(columnId: number, input: { title: string } & NewCardFields) {
+  await assertTagsOnBoard(columnId, input.tagIds)
   const last = await cardRepository.findLastByPosition(columnId)
   const title = input.title.trim()
 
   return db.$transaction(async (tx) => {
     const card = await cardRepository.create({
       title,
-      description: input.description?.trim() || null,
+      ...newCardData(input),
       position: nextPosition(last?.position),
       column: { connect: { id: columnId } }
     }, tx)
@@ -58,18 +96,27 @@ export async function createCard(columnId: number, input: { title: string, descr
   })
 }
 
-export async function createChildCard(parentId: number, input: { title: string }) {
+/** A child card goes to its parent's column unless `columnId` (a column of the same board) says otherwise. */
+export async function createChildCard(parentId: number, input: { title: string, columnId?: number } & NewCardFields) {
   const parent = await cardRepository.findById(parentId)
   if (!parent) throw new Error('Parent card not found')
 
-  const last = await cardRepository.findLastByPosition(parent.columnId)
+  const columnId = input.columnId ?? parent.columnId
+  if (columnId !== parent.columnId) {
+    const [target, current] = await Promise.all([columnRepository.findById(columnId), columnRepository.findById(parent.columnId)])
+    if (!target || target.boardId !== current?.boardId) throw new CardInputError('columnId must be a column of the parent card\'s board')
+  }
+  await assertTagsOnBoard(columnId, input.tagIds)
+
+  const last = await cardRepository.findLastByPosition(columnId)
   const title = input.title.trim()
 
   return db.$transaction(async (tx) => {
     const card = await cardRepository.create({
       title,
+      ...newCardData(input),
       position: nextPosition(last?.position),
-      column: { connect: { id: parent.columnId } },
+      column: { connect: { id: columnId } },
       parent: { connect: { id: parentId } }
     }, tx)
     await logActivity(card.id, 'card_created', { title }, tx)
@@ -84,6 +131,7 @@ export async function updateCard(id: number, input: {
   columnId?: number
   position?: number
   dueDate?: string | null
+  priority?: CardPriority | null
   archived?: boolean
 }) {
   const existing = await cardRepository.findById(id)
@@ -98,8 +146,9 @@ export async function updateCard(id: number, input: {
   if (input.position !== undefined) data.position = input.position
   if (input.dueDate !== undefined) data.dueDate = input.dueDate ? new Date(input.dueDate) : null
   if (input.archived !== undefined) data.archived = input.archived
+  if (input.priority !== undefined) data.priority = input.priority
 
-  return db.$transaction(async (tx) => {
+  const updated = await db.$transaction(async (tx) => {
     const updated = await cardRepository.update(id, data, tx)
 
     if (input.title !== undefined && updated.title !== existing.title) {
@@ -116,12 +165,20 @@ export async function updateCard(id: number, input: {
       const to = updated.dueDate?.toISOString() ?? null
       if (from !== to) await logActivity(id, 'due_date_changed', { from, to }, tx)
     }
+    if (input.priority !== undefined && (input.priority ?? null) !== existing.priority) {
+      await logActivity(id, 'priority_changed', { from: existing.priority, to: input.priority ?? null }, tx)
+    }
     if (input.archived !== undefined && input.archived !== existing.archived) {
       await logActivity(id, input.archived ? 'card_archived' : 'card_unarchived', undefined, tx)
     }
 
     return updated
   })
+
+  const warnings = input.columnId !== undefined
+    ? await blockedMoveWarnings([{ cardId: id, fromColumnId: existing.columnId, toColumnId: input.columnId }])
+    : []
+  return warnings.length ? { ...updated, warnings: warnings.map(w => w.message) } : updated
 }
 
 export class LinkedCardError extends Error {}
@@ -150,6 +207,8 @@ export async function reorderCards(updates: { id: number, columnId: number, posi
   const applied = updates.filter(u => !failedIds.has(u.id))
   const reverted = updates.filter(u => failedIds.has(u.id))
 
+  const warnings = await blockedMoveWarnings(applied.map(u => ({ cardId: u.id, fromColumnId: previousById.get(u.id)?.columnId ?? u.columnId, toColumnId: u.columnId })))
+
   await db.$transaction(async (tx) => {
     if (applied.length > 0) await cardRepository.updatePositions(applied, tx)
 
@@ -169,5 +228,5 @@ export async function reorderCards(updates: { id: number, columnId: number, posi
     }
   })
 
-  return { failures }
+  return { failures, warnings }
 }

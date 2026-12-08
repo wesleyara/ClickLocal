@@ -88,7 +88,7 @@ export const PRE_MIGRATE_PREFIX = 'pre-migrate-'
 export const PRE_RESTORE_PREFIX = 'pre-restore-'
 
 /** Files the app writes to data/backups. Anything else there is ignored (and never served). */
-const STORED_BACKUP = /^(auto|pre-restore|pre-migrate)-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z\.(zip|db)$/
+const STORED_BACKUP = /^(auto|manual|pre-restore|pre-migrate)-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z\.(zip|db)$/
 
 export function backupTimestamp(date = new Date()) {
   return date.toISOString().replace(/[:.]/g, '-')
@@ -100,7 +100,7 @@ export function parseBackupName(name: string) {
   if (!match) return null
   const [, kind, day, hh, mm, ss, ms] = match
   return {
-    kind: kind as 'auto' | 'pre-restore' | 'pre-migrate',
+    kind: kind as 'auto' | 'manual' | 'pre-restore' | 'pre-migrate',
     createdAt: new Date(`${day}T${hh}:${mm}:${ss}.${ms}Z`)
   }
 }

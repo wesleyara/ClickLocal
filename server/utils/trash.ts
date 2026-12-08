@@ -5,6 +5,7 @@ import type {
   Board,
   BoardColumn,
   Card,
+  CardDependency,
   CardTag,
   Comment,
   Subtask,
@@ -33,6 +34,8 @@ export interface TrashSnapshot {
   comments: Stored<Comment>[]
   attachments: Stored<Attachment>[]
   adoWorkItems: Stored<AdoWorkItem>[]
+  /** "Blocked by" links touching the deleted cards (absent in items trashed before dependencies existed). */
+  dependencies?: Stored<CardDependency>[]
 }
 
 /** Raised when an item can't be restored as things stand (e.g. its board was deleted too) — endpoints turn it into a 409. */
@@ -121,6 +124,10 @@ export function buildRestorePlan(snapshot: TrashSnapshot, ctx: RestoreContext) {
     return true
   })
 
+  // A link comes back only if the card on its other end exists (restored now or still live).
+  const liveOrRestored = (id: number) => cardIds.has(id) || ctx.existingCardIds.has(id)
+  const dependencies = (snapshot.dependencies ?? []).filter(d => liveOrRestored(d.cardId) && liveOrRestored(d.blockerId))
+
   return {
     board: snapshot.board,
     tags: snapshot.tags,
@@ -132,7 +139,8 @@ export function buildRestorePlan(snapshot: TrashSnapshot, ctx: RestoreContext) {
     activity: snapshot.activity,
     comments: snapshot.comments,
     attachments: snapshot.attachments,
-    adoWorkItems
+    adoWorkItems,
+    dependencies
   }
 }
 
