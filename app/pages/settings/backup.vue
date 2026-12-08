@@ -21,7 +21,8 @@ const STORED_KIND = {
   'pre-migrate': 'Antes de migração'
 } as const
 
-const { data: storedBackups } = await useFetch<StoredBackup[]>('/api/backup/files', { default: () => [] })
+// Client-only: dates are formatted in the browser's timezone, which the server (UTC in Docker) doesn't know.
+const { data: storedBackups } = useFetch<StoredBackup[]>('/api/backup/files', { default: () => [], server: false })
 
 function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`

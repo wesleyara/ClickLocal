@@ -15,7 +15,8 @@ const toast = useToast()
 const { confirm } = useConfirm()
 const { restore } = useTrash()
 
-const { data: items, pending, refresh } = await useFetch<TrashItem[]>('/api/trash', { default: () => [] })
+// Client-only: dates and "days left" depend on the browser's clock and timezone, not the server's.
+const { data: items, pending, refresh } = useFetch<TrashItem[]>('/api/trash', { default: () => [], server: false })
 const busy = ref<number | 'all' | null>(null)
 
 const KIND = {
