@@ -93,7 +93,7 @@ defineExpose({ open })
         @click.self="close"
       >
         <DialogTitle class="sr-only">
-          Image preview
+          Pré-visualização da imagem
         </DialogTitle>
         <div class="absolute top-3 right-3 flex items-center gap-1.5 z-10">
           <UButton

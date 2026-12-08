@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { VueDraggable } from 'vue-draggable-plus'
 import type { CardSubtask } from '~/composables/useCard'
 
 const props = defineProps<{ subtasks: CardSubtask[] }>()
@@ -7,7 +8,19 @@ const emit = defineEmits<{
   remove: [id: number]
   add: [title: string]
   rename: [id: number, title: string]
+  reorder: [ids: number[]]
 }>()
+
+// Local copy the drag mutates; re-synced whenever the parent's list changes.
+const ordered = ref<CardSubtask[]>([])
+watch(() => props.subtasks, (list) => {
+  ordered.value = [...list]
+}, { immediate: true, deep: true })
+
+function onDragEnd() {
+  const ids = ordered.value.map(s => s.id)
+  if (ids.join() !== props.subtasks.map(s => s.id).join()) emit('reorder', ids)
+}
 
 const doneCount = computed(() => props.subtasks.filter(s => s.completed).length)
 const progress = computed(() => props.subtasks.length ? Math.round((doneCount.value / props.subtasks.length) * 100) : 0)
@@ -56,12 +69,23 @@ function submitEdit() {
       />
     </div>
 
-    <div class="flex flex-col gap-2">
+    <VueDraggable
+      v-model="ordered"
+      handle=".subtask-handle"
+      ghost-class="opacity-40"
+      class="flex flex-col gap-2"
+      @end="onDragEnd"
+    >
       <div
-        v-for="subtask in subtasks"
+        v-for="subtask in ordered"
         :key="subtask.id"
-        class="anim-in group flex items-center gap-2.5"
+        class="group flex items-center gap-2.5"
       >
+        <UIcon
+          name="i-lucide-grip-vertical"
+          class="subtask-handle size-3.5 -mx-1 text-muted opacity-0 group-hover:opacity-100 cursor-grab active:cursor-grabbing shrink-0"
+          title="Arrastar para reordenar"
+        />
         <UCheckbox
           :model-value="subtask.completed"
           @update:model-value="emit('toggle', subtask.id, !!$event)"
@@ -91,7 +115,7 @@ function submitEdit() {
           @click="emit('remove', subtask.id)"
         />
       </div>
-    </div>
+    </VueDraggable>
 
     <UInput
       v-if="adding"
@@ -112,7 +136,7 @@ function submitEdit() {
         name="i-lucide-plus"
         class="size-3.5"
       />
-      Add item
+      Adicionar item
     </button>
   </div>
 </template>

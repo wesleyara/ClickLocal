@@ -25,6 +25,20 @@ watch(() => props.cardId, (id) => {
 
 const activeCardId = computed(() => stack.value.length ? stack.value[stack.value.length - 1]! : null)
 
+// Edits made here don't come back over SSE (own client id), so when the modal closes, refetch
+// just the cards it showed instead of the whole board.
+const visitedIds = new Set<number>()
+watch(activeCardId, (id) => {
+  if (id !== null) visitedIds.add(id)
+}, { immediate: true })
+watch(() => props.cardId, (id, previous) => {
+  if (previous === null || previous === undefined) return
+  const ids = [...visitedIds].filter(v => v !== id)
+  visitedIds.clear()
+  if (id !== null) visitedIds.add(id)
+  if (ids.length) useBoardStore().patchCards(ids).catch(() => useBoardStore().loadBoard(props.boardId))
+})
+
 function goBack() {
   stack.value.pop()
 }
@@ -50,6 +64,9 @@ const {
   removeTag,
   setArchived,
   setPriority,
+  setDueDate,
+  editComment,
+  reorderSubtasks,
   addDependency,
   removeDependency,
   addChildCard,
@@ -110,6 +127,16 @@ const priorityItems = computed(() => [
 async function handlePriority(priority: CardPriority | null) {
   if (!card.value || card.value.priority === priority) return
   await setPriority(priority)
+  await refreshActivity()
+}
+
+const cardDone = computed(() => currentColumn.value?.category === 'done')
+const cardDueStatus = computed(() => dueStatus(card.value?.dueDate, cardDone.value))
+
+async function handleDueDate(next: string | null) {
+  if (!card.value) return
+  if (toDateInput(card.value.dueDate) === toDateInput(next)) return
+  await setDueDate(next)
   await refreshActivity()
 }
 
@@ -219,6 +246,15 @@ async function handleRenameSubtask(id: number, title: string) {
   await refreshActivity()
 }
 
+async function handleReorderSubtasks(ids: number[]) {
+  try {
+    await reorderSubtasks(ids)
+  } catch {
+    toast.add({ title: 'Falha ao reordenar o checklist', color: 'error' })
+    await refreshCard(false)
+  }
+}
+
 const editingTitle = ref(false)
 const titleDraft = ref('')
 
@@ -262,7 +298,7 @@ async function handleUploadImg(files: File[], callback: UploadImgCallBack) {
     callback(await uploadMedia(files))
   } catch (error) {
     const message = (error as { statusMessage?: string }).statusMessage
-    toast.add({ title: message ?? 'Failed to upload file', color: 'error' })
+    toast.add({ title: message ?? 'Falha ao enviar o arquivo', color: 'error' })
   }
 }
 
@@ -278,6 +314,30 @@ async function submitComment() {
     await refreshActivity()
   } finally {
     postingComment.value = false
+  }
+}
+
+const editingCommentId = ref<number | null>(null)
+const editCommentDraft = ref('')
+const savingCommentEdit = ref(false)
+
+function startEditComment(comment: { id: number, body: string }) {
+  editingCommentId.value = comment.id
+  editCommentDraft.value = comment.body
+}
+
+async function submitEditComment() {
+  const id = editingCommentId.value
+  const body = editCommentDraft.value.trim()
+  if (id === null || !body) return
+  savingCommentEdit.value = true
+  try {
+    if (body !== card.value?.comments.find(c => c.id === id)?.body) await editComment(id, body)
+    editingCommentId.value = null
+  } catch {
+    toast.add({ title: 'Falha ao editar o comentário', color: 'error' })
+  } finally {
+    savingCommentEdit.value = false
   }
 }
 
@@ -368,7 +428,7 @@ watch(commentsTab, async (tab) => {
                   name="i-lucide-chevron-left"
                   class="size-3.5"
                 />
-                Back
+                Voltar
               </button>
               <div
                 v-if="card.ado"
@@ -416,6 +476,27 @@ watch(commentsTab, async (tab) => {
                     {{ card.priority ? CARD_PRIORITY_LABELS[card.priority] : 'Prioridade' }}
                   </button>
                 </UDropdownMenu>
+                <DatePicker
+                  :model-value="card.dueDate"
+                  @update:model-value="handleDueDate"
+                >
+                  <button
+                    type="button"
+                    title="Prazo"
+                    class="inline-flex items-center gap-1 text-[11px] rounded-full px-2 py-0.5 shrink-0 cursor-pointer hover:opacity-80"
+                    :class="cardDueStatus ? DUE_STATUS_CLASSES[cardDueStatus] : card.dueDate ? 'font-bold bg-muted/60' : 'font-bold text-muted bg-muted/60'"
+                  >
+                    <UIcon
+                      name="i-lucide-calendar"
+                      class="size-3"
+                    />
+                    {{ card.dueDate ? formatDueDate(card.dueDate) : 'Prazo' }}
+                    <span
+                      v-if="cardDueStatus"
+                      class="font-normal"
+                    >· {{ DUE_STATUS_LABELS[cardDueStatus] }}</span>
+                  </button>
+                </DatePicker>
                 <span
                   v-if="card.dependencies.blocked"
                   class="inline-flex items-center gap-1 text-[11px] font-bold rounded-full px-2 py-0.5 bg-error/15 text-error"
@@ -454,7 +535,7 @@ watch(commentsTab, async (tab) => {
                   name="i-lucide-archive"
                   class="size-3"
                 />
-                Archived
+                Arquivado
               </span>
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -476,7 +557,7 @@ watch(commentsTab, async (tab) => {
                 variant="ghost"
                 @click="handleToggleArchive"
               >
-                <span class="hidden sm:inline">{{ card.archived ? 'Unarchive' : 'Archive' }}</span>
+                <span class="hidden sm:inline">{{ card.archived ? 'Desarquivar' : 'Arquivar' }}</span>
               </UButton>
               <UButton
                 :icon="fullscreen ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
@@ -503,7 +584,7 @@ watch(commentsTab, async (tab) => {
               <div class="flex flex-col gap-8 lg:col-span-2 lg:min-w-0 lg:min-h-0 lg:h-full lg:overflow-y-auto lg:pr-2 lg:pb-2">
                 <div class="flex flex-col gap-2">
                   <div class="flex items-center justify-between">
-                    <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">Description</span>
+                    <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">Descrição</span>
                     <UButton
                       v-if="!card.ado"
                       label="Salvar"
@@ -551,6 +632,7 @@ watch(commentsTab, async (tab) => {
                   @toggle="handleToggleSubtask"
                   @remove="handleRemoveSubtask"
                   @rename="handleRenameSubtask"
+                  @reorder="handleReorderSubtasks"
                 />
 
                 <div class="flex flex-col gap-3">
@@ -563,21 +645,21 @@ watch(commentsTab, async (tab) => {
                       :class="commentsTab === 'local' ? 'text-default border-primary' : 'text-muted border-transparent'"
                       @click="commentsTab = 'local'"
                     >
-                      Comments &middot; {{ card.comments.length }}
+                      Comentários &middot; {{ card.comments.length }}
                     </button>
                     <button
                       class="text-[11.5px] font-extrabold uppercase tracking-wide pb-2 -mb-px border-b-2"
                       :class="commentsTab === 'ado' ? 'text-default border-primary' : 'text-muted border-transparent'"
                       @click="commentsTab = 'ado'"
                     >
-                      Discussion (ADO)
+                      Discussão (ADO)
                     </button>
                   </div>
                   <span
                     v-else
                     class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted"
                   >
-                    Comments &middot; {{ card.comments.length }}
+                    Comentários &middot; {{ card.comments.length }}
                   </span>
 
                   <template v-if="commentsTab === 'ado' && card.ado">
@@ -620,19 +702,43 @@ watch(commentsTab, async (tab) => {
                   </template>
 
                   <template v-else>
-                    <div class="flex flex-col gap-4">
+                    <div
+                      v-if="card.comments.length"
+                      class="flex flex-col gap-3"
+                    >
                       <div
                         v-for="comment in card.comments"
                         :key="comment.id"
-                        class="anim-in group flex flex-col gap-1.5"
+                        class="anim-in group rounded-lg border bg-default overflow-hidden"
+                        :class="editingCommentId === comment.id ? 'border-primary/50' : 'border-default'"
                       >
-                        <div class="flex items-center justify-between">
-                          <span class="flex items-center gap-2 text-[11px] text-muted">
-                            <AgentBadge :actor="comment.actor" />
-                            {{ new Date(comment.createdAt).toLocaleString() }}
+                        <div class="flex items-center justify-between gap-2 px-3 py-1.5 bg-elevated/60 border-b border-default">
+                          <span class="flex items-center gap-2 min-w-0 text-[11.5px]">
+                            <span
+                              class="size-5 rounded-full grid place-items-center shrink-0"
+                              :class="comment.actor ? 'bg-violet-500/15 text-violet-600 dark:text-violet-300' : 'bg-primary/15 text-primary'"
+                            >
+                              <UIcon
+                                :name="comment.actor ? 'i-lucide-bot' : 'i-lucide-user'"
+                                class="size-3"
+                              />
+                            </span>
+                            <span
+                              class="font-bold truncate"
+                              :title="comment.actor ? `Agente ${comment.actor} via MCP` : undefined"
+                            >{{ comment.actor ?? 'Você' }}</span>
+                            <span
+                              class="text-muted shrink-0"
+                              :title="new Date(comment.createdAt).toLocaleString()"
+                            >{{ formatRelativeTime(comment.createdAt) }}</span>
+                            <span
+                              v-if="new Date(comment.updatedAt).getTime() - new Date(comment.createdAt).getTime() > 1000"
+                              class="text-muted italic shrink-0"
+                              :title="`Editado em ${new Date(comment.updatedAt).toLocaleString()}`"
+                            >editado</span>
                             <span
                               v-if="comment.adoCommentId"
-                              class="inline-flex items-center gap-1 text-[10px] font-bold text-primary bg-primary/10 rounded-md px-1.5 py-0.5"
+                              class="inline-flex items-center gap-1 text-[10px] font-bold text-primary bg-primary/10 rounded-md px-1.5 py-0.5 shrink-0"
                             >
                               <UIcon
                                 name="i-lucide-check"
@@ -641,7 +747,7 @@ watch(commentsTab, async (tab) => {
                               Publicado
                             </span>
                           </span>
-                          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                          <div class="flex items-center gap-0.5 shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
                             <UButton
                               v-if="card.ado && !comment.adoCommentId"
                               label="Publicar no ADO"
@@ -651,16 +757,54 @@ watch(commentsTab, async (tab) => {
                               @click="handlePublishComment(comment.id, comment.body)"
                             />
                             <UButton
+                              v-if="!comment.adoCommentId && editingCommentId !== comment.id"
+                              icon="i-lucide-pencil"
+                              size="xs"
+                              color="neutral"
+                              variant="ghost"
+                              title="Editar comentário"
+                              @click="startEditComment(comment)"
+                            />
+                            <UButton
                               icon="i-lucide-trash-2"
                               size="xs"
                               color="neutral"
                               variant="ghost"
+                              title="Excluir comentário"
                               @click="removeComment(comment.id)"
                             />
                           </div>
                         </div>
-                        <ClientOnly>
+                        <div
+                          v-if="editingCommentId === comment.id"
+                          class="flex flex-col gap-2 p-2"
+                        >
+                          <MarkdownEditor
+                            v-model="editCommentDraft"
+                            height="160px"
+                            :on-upload-img="handleUploadImg"
+                          />
+                          <div class="flex items-center justify-end gap-2">
+                            <UButton
+                              label="Cancelar"
+                              size="xs"
+                              color="neutral"
+                              variant="ghost"
+                              @click="editingCommentId = null"
+                            />
+                            <UButton
+                              label="Salvar"
+                              icon="i-lucide-check"
+                              size="xs"
+                              :loading="savingCommentEdit"
+                              :disabled="!editCommentDraft.trim()"
+                              @click="submitEditComment"
+                            />
+                          </div>
+                        </div>
+                        <ClientOnly v-else>
                           <MarkdownView
+                            class="comment-body"
                             :model-value="comment.body"
                             language="pt-BR"
                             :preview-theme="editorPreferences.previewTheme"
@@ -677,7 +821,7 @@ watch(commentsTab, async (tab) => {
                     >
                       <template #actions>
                         <UButton
-                          label="Comment"
+                          label="Comentar"
                           size="xs"
                           :loading="postingComment"
                           :disabled="!newComment.trim()"
@@ -686,7 +830,7 @@ watch(commentsTab, async (tab) => {
                       </template>
                     </MarkdownEditor>
                     <UButton
-                      label="Comment"
+                      label="Comentar"
                       size="sm"
                       class="self-end"
                       :loading="postingComment"
@@ -739,3 +883,24 @@ watch(commentsTab, async (tab) => {
   </UModal>
   <ImageLightbox ref="lightbox" />
 </template>
+
+<style scoped>
+/* Comments are short notes, not documents: the document preview theme pads 24/32/48px, uses 16px
+ * justified text and a 48rem column. Here the text is compact, left aligned and full width. */
+.comment-body.mde-view :deep(.md-editor .md-editor-preview) {
+  max-width: none;
+  padding: 10px 14px 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.comment-body.mde-view :deep(.md-editor .md-editor-preview :is(p, li, blockquote)) {
+  text-align: left;
+  hyphens: manual;
+}
+.comment-body.mde-view :deep(.md-editor .md-editor-preview > :last-child) {
+  margin-bottom: 0;
+}
+.comment-body.mde-view :deep(.md-editor .md-editor-preview p) {
+  margin: 0 0 0.6em;
+}
+</style>

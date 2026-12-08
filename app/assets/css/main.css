@@ -115,3 +115,71 @@
   word-break: normal;
   overflow-wrap: break-word;
 }
+
+/* @vuepic/vue-datepicker (common/DatePicker.vue) on the Nuxt UI tokens, so it follows light/dark and the primary color. */
+/* `:root` raises specificity: the library's own `.dp--theme-*` rules load later (component import). */
+:root .dp--theme-light,
+:root .dp--theme-dark {
+  --dp-font-family: var(--font-sans);
+  --dp-font-size: 13px;
+  --dp-preview-font-size: 12px;
+  --dp-border-radius: 10px;
+  --dp-cell-border-radius: 8px;
+  --dp-cell-size: 32px;
+  --dp-menu-min-width: 250px;
+  --dp-background-color: var(--ui-bg);
+  --dp-text-color: var(--ui-text);
+  --dp-hover-color: var(--ui-bg-elevated);
+  --dp-hover-text-color: var(--ui-text-highlighted);
+  --dp-hover-icon-color: var(--ui-text-muted);
+  --dp-primary-color: var(--ui-primary);
+  --dp-primary-disabled-color: color-mix(in oklab, var(--ui-primary) 45%, transparent);
+  --dp-primary-text-color: var(--ui-bg);
+  --dp-secondary-color: var(--ui-text-dimmed);
+  --dp-border-color: var(--ui-border);
+  --dp-menu-border-color: var(--ui-border);
+  --dp-border-color-hover: var(--ui-border-accented);
+  --dp-border-color-focus: var(--ui-primary);
+  --dp-disabled-color: var(--ui-bg-elevated);
+  --dp-disabled-color-text: var(--ui-text-dimmed);
+  --dp-icon-color: var(--ui-text-muted);
+  --dp-danger-color: var(--ui-error);
+  --dp-marker-color: var(--ui-error);
+  --dp-highlight-color: color-mix(in oklab, var(--ui-primary) 15%, transparent);
+  --dp-scroll-bar-background: var(--ui-bg);
+  --dp-scroll-bar-color: var(--ui-border-accented);
+}
+
+.dp--menu {
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.25);
+}
+
+.dp--preset-dates {
+  padding: 6px;
+  border-inline-end: 1px solid var(--ui-border);
+}
+
+.dp--preset-dates button,
+.dp__btn.dp--preset-range {
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.dp__today {
+  border-color: var(--ui-primary);
+}
+
+.dp-clear-btn {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ui-error);
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dp-clear-btn:hover {
+  background: color-mix(in oklab, var(--ui-error) 10%, transparent);
+}

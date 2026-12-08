@@ -18,7 +18,7 @@ export interface CardMove {
 const emit = defineEmits<{
   'delete-card': [id: number]
   'delete-column': [id: number]
-  'cards-changed': [move: CardMove | undefined]
+  'cards-changed': [move: CardMove | undefined, columnIds: number[]]
   'open-card': [id: number]
 }>()
 
@@ -113,7 +113,8 @@ function handleDragEnd(event: { item?: HTMLElement, from?: HTMLElement, to?: HTM
     ? { cardId, fromColumnId, toColumnId }
     : undefined
 
-  emit('cards-changed', move)
+  const columnIds = [...new Set([fromColumnId, toColumnId].filter(Number.isFinite))]
+  emit('cards-changed', move, columnIds.length ? columnIds : [props.column.id])
 }
 
 defineExpose({
@@ -285,7 +286,7 @@ defineExpose({
         name="i-lucide-plus"
         class="size-3.5"
       />
-      Add card
+      Adicionar card
     </button>
   </div>
 </template>

@@ -22,7 +22,7 @@ function submit() {
 <template>
   <div class="flex flex-col gap-2.5">
     <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">
-      Subtasks &middot; {{ children.length }}
+      Cards filhos &middot; {{ children.length }}
     </span>
 
     <div
@@ -85,7 +85,7 @@ function submit() {
         name="i-lucide-plus"
         class="size-3.5"
       />
-      Add subtask
+      Adicionar card filho
     </button>
   </div>
 </template>

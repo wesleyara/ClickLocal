@@ -212,6 +212,30 @@ export function useCard(id: Ref<number | null>) {
     card.value.priority = priority
   }
 
+  async function setDueDate(dueDate: string | null) {
+    if (!card.value) return
+    await $fetch(`/api/cards/${card.value.id}`, { method: 'PATCH', body: { dueDate } })
+    card.value.dueDate = dueDate
+  }
+
+  async function editComment(commentId: number, body: string) {
+    if (!card.value) return
+    const updated = await $fetch<CardComment>(`/api/comments/${commentId}`, { method: 'PATCH', body: { body } })
+    const comment = card.value.comments.find(c => c.id === commentId)
+    if (comment) Object.assign(comment, updated)
+  }
+
+  async function reorderSubtasks(ids: number[]) {
+    if (!card.value) return
+    const byId = new Map(card.value.subtasks.map(s => [s.id, s]))
+    const ordered = ids.map(id => byId.get(id)).filter((s): s is CardSubtask => !!s)
+    ordered.forEach((s, index) => {
+      s.position = (index + 1) * 1000
+    })
+    card.value.subtasks = ordered
+    await $fetch('/api/subtasks/reorder', { method: 'PATCH', body: ordered.map(s => ({ id: s.id, position: s.position })) })
+  }
+
   async function addDependency(blockerId: number) {
     if (!card.value) return
     card.value.dependencies = await $fetch<CardDependencies>(`/api/cards/${card.value.id}/dependencies`, { method: 'POST', body: { blockerId } })
@@ -285,6 +309,9 @@ export function useCard(id: Ref<number | null>) {
     removeTag,
     setArchived,
     setPriority,
+    setDueDate,
+    editComment,
+    reorderSubtasks,
     addDependency,
     removeDependency,
     addChildCard,

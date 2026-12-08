@@ -58,6 +58,31 @@ export function listArchivedCards(boardId: number) {
   return boardRepository.findArchivedCards(boardId)
 }
 
+type ColumnRef = { id: number, name: string, color: string, position: number }
+type CardWithBoardIncludes = NonNullable<Awaited<ReturnType<typeof boardRepository.findByIdWithColumnsAndCards>>>['columns'][number]['cards'][number]
+
+/** The card as the board renders it: counts instead of lists, open blockers, running timer. */
+function toBoardCard(
+  { subtasks, tags, timeEntries, children, ado, ...card }: CardWithBoardIncludes,
+  columnById: Map<number, ColumnRef>,
+  blockers: Map<number, number[]>
+) {
+  return {
+    ...card,
+    subtaskCount: subtasks.length,
+    subtaskDoneCount: subtasks.filter(s => s.completed).length,
+    childCount: children.length,
+    childrenByColumn: [...children.reduce((acc, ch) => acc.set(ch.columnId, (acc.get(ch.columnId) ?? 0) + 1), new Map<number, number>())]
+      .map(([columnId, count]) => ({ columnId, count, name: columnById.get(columnId)?.name ?? '', color: columnById.get(columnId)?.color ?? null }))
+      .sort((a, b) => (columnById.get(a.columnId)?.position ?? 0) - (columnById.get(b.columnId)?.position ?? 0)),
+    tags: tags.map(t => t.tag),
+    blockedBy: blockers.get(card.id) ?? [],
+    hasRunningTimer: timeEntries.length > 0,
+    runningTimerStartedAt: timeEntries[0]?.startedAt ?? null,
+    ado
+  }
+}
+
 export async function getBoardFull(id: number) {
   const board = await boardRepository.findByIdWithColumnsAndCards(id)
   if (!board) return null
@@ -70,20 +95,43 @@ export async function getBoardFull(id: number) {
     columns: columns.map(({ adoStateCategory, ...column }) => ({
       ...column,
       adoStateCategory,
-      cards: column.cards.map(({ subtasks, tags, timeEntries, children, ado, ...card }) => ({
-        ...card,
-        subtaskCount: subtasks.length,
-        subtaskDoneCount: subtasks.filter(s => s.completed).length,
-        childCount: children.length,
-        childrenByColumn: [...children.reduce((acc, ch) => acc.set(ch.columnId, (acc.get(ch.columnId) ?? 0) + 1), new Map<number, number>())]
-          .map(([columnId, count]) => ({ columnId, count, name: columnById.get(columnId)?.name ?? '', color: columnById.get(columnId)?.color ?? null }))
-          .sort((a, b) => (columnById.get(a.columnId)?.position ?? 0) - (columnById.get(b.columnId)?.position ?? 0)),
-        tags: tags.map(t => t.tag),
-        blockedBy: blockers.get(card.id) ?? [],
-        hasRunningTimer: timeEntries.length > 0,
-        runningTimerStartedAt: timeEntries[0]?.startedAt ?? null,
-        ado
-      }))
+      cards: column.cards.map(card => toBoardCard(card, columnById, blockers))
     }))
+  }
+}
+
+/**
+ * Board summaries of the top-level cards touched by a change to `ids`, so the client can patch a
+ * few cards instead of refetching the whole board. A child card resolves to its top-level ancestor
+ * (its counts changed); `removed` lists ids that are no longer top-level, active cards on this board.
+ */
+export async function getBoardCardSummaries(boardId: number, ids: number[]) {
+  const removed = new Set<number>()
+  const roots = new Set<number>()
+
+  for (const id of ids) {
+    let current = await boardRepository.findCardLineage(id)
+    if (!current) {
+      removed.add(id)
+      continue
+    }
+    if (current.parentId !== null) removed.add(id)
+    for (let depth = 0; current?.parentId !== null && current && depth < 10; depth++) {
+      current = await boardRepository.findCardLineage(current.parentId)
+    }
+    if (current) roots.add(current.id)
+  }
+
+  const [cards, columns] = await Promise.all([
+    boardRepository.findBoardCardsByIds(boardId, [...roots]),
+    boardRepository.findColumnRefs(boardId)
+  ])
+  for (const id of roots) if (!cards.some(c => c.id === id)) removed.add(id)
+
+  const blockers = await openBlockersByCard(cards.map(c => c.id))
+  const columnById = new Map(columns.map(c => [c.id, c]))
+  return {
+    cards: cards.map(card => toBoardCard(card, columnById, blockers)),
+    removed: [...removed]
   }
 }

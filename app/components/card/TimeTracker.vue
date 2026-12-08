@@ -68,13 +68,13 @@ async function submitManual() {
 <template>
   <div class="flex flex-col gap-3">
     <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">
-      Time tracked &middot; {{ formatElapsed(totalMs + subtaskMs) }}
+      Tempo registrado &middot; {{ formatElapsed(totalMs + subtaskMs) }}
     </span>
     <span
       v-if="subtaskMs > 0"
       class="text-[11.5px] text-muted -mt-2"
     >
-      {{ formatElapsed(totalMs) }} nesta tarefa + {{ formatElapsed(subtaskMs) }} em subtasks
+      {{ formatElapsed(totalMs) }} nesta tarefa + {{ formatElapsed(subtaskMs) }} nos cards filhos
     </span>
 
     <p
@@ -123,7 +123,7 @@ async function submitManual() {
         name="i-lucide-plus"
         class="size-3"
       />
-      Add time manually
+      Lançar tempo manualmente
     </button>
 
     <div

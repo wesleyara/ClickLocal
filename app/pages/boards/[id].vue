@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import type { BoardCard } from '~/composables/useBoardStore'
-import { CARD_PRIORITIES, CARD_PRIORITY_COLORS, CARD_PRIORITY_LABELS, type CardPriority } from '#shared/utils/workflow'
+import { FILTER_QUERY_KEYS, cardMatchesFilters, filtersFromQuery, filtersToQuery, type BoardFilterState } from '~/composables/useBoardFilters'
 
 const route = useRoute()
 const router = useRouter()
@@ -9,13 +9,13 @@ const boardId = Number(route.params.id)
 
 const store = useBoardStore()
 if (!Number.isSafeInteger(boardId) || boardId <= 0) {
-  throw createError({ statusCode: 404, statusMessage: 'Board not found', fatal: true })
+  throw createError({ statusCode: 404, statusMessage: 'Board não encontrado', fatal: true })
 }
 try {
   await store.loadBoard(boardId)
 } catch (error) {
   const statusCode = (error as { statusCode?: number }).statusCode ?? 500
-  throw createError({ statusCode, statusMessage: statusCode === 404 ? 'Board not found' : 'Failed to load board', fatal: true })
+  throw createError({ statusCode, statusMessage: statusCode === 404 ? 'Board não encontrado' : 'Falha ao carregar o board', fatal: true })
 }
 
 useBoardRealtime(boardId)
@@ -77,9 +77,7 @@ function openCard(id: number) {
 function closeCard() {
   const { card: _card, ...rest } = route.query
   router.push({ query: rest })
-  // subtasks/tags/description edited in the modal aren't reflected in the
-  // board's card previews until refetched, so reload on close.
-  store.loadBoard(boardId)
+  // the modal keeps the board's copy of the card in sync while it is open (see CardModal), so no reload here
 }
 
 const addingColumn = ref(false)
@@ -146,7 +144,7 @@ async function confirmAdoMove(move: { cardId: number, fromColumnId: number, toCo
 
 const confirmBlockedMove = useBlockedMoveConfirm()
 
-async function handleCardsChanged(move: { cardId: number, fromColumnId: number, toColumnId: number } | undefined) {
+async function handleCardsChanged(move: { cardId: number, fromColumnId: number, toColumnId: number } | undefined, columnIds: number[]) {
   const blockedBy = move ? store.columns.flatMap(c => c.cards).find(c => c.id === move.cardId)?.blockedBy ?? [] : []
   if (move && !(await confirmBlockedMove({ ...move, blockedBy }))) {
     await store.loadBoard(boardId)
@@ -157,7 +155,7 @@ async function handleCardsChanged(move: { cardId: number, fromColumnId: number, 
     return
   }
 
-  const result = await store.persistCardOrder()
+  const result = await store.persistCardOrder(columnIds)
   if (result?.failures.length) {
     toast.add({
       title: 'Falha ao atualizar o Azure DevOps',
@@ -168,38 +166,73 @@ async function handleCardsChanged(move: { cardId: number, fromColumnId: number, 
 }
 
 // filters — client-side only, the underlying card arrays stay intact so
-// drag-and-drop indices/positions are unaffected by hidden (filtered) cards
-const searchQuery = ref('')
-const activeTagIds = ref<number[]>([])
-const activePriorities = ref<CardPriority[]>([])
-const onlyBlocked = ref(false)
+// drag-and-drop indices/positions are unaffected by hidden (filtered) cards.
+// They live in the URL (?q=&p=&t=&due=&blocked=), so a reload or a shared link keeps them.
+const filters = ref<BoardFilterState>(filtersFromQuery(route.query))
 
-function togglePriorityFilter(priority: CardPriority) {
-  activePriorities.value = activePriorities.value.includes(priority)
-    ? activePriorities.value.filter(p => p !== priority)
-    : [...activePriorities.value, priority]
-}
+watch(filters, (value) => {
+  const rest = Object.fromEntries(Object.entries(route.query).filter(([key]) => !FILTER_QUERY_KEYS.includes(key)))
+  router.replace({ query: { ...rest, ...filtersToQuery(value) } })
+})
 
-function toggleTagFilter(tagId: number) {
-  activeTagIds.value = activeTagIds.value.includes(tagId)
-    ? activeTagIds.value.filter(id => id !== tagId)
-    : [...activeTagIds.value, tagId]
+watch(() => route.query, (query) => {
+  const fromUrl = filtersFromQuery(query)
+  if (JSON.stringify(fromUrl) !== JSON.stringify(filters.value)) filters.value = fromUrl
+})
+
+function isDone(card: BoardCard) {
+  return store.columns.find(c => c.id === card.columnId)?.category === 'done'
 }
 
 function matchesFilter(card: BoardCard) {
-  const matchesSearch = card.title.toLowerCase().includes(searchQuery.value.trim().toLowerCase())
-  const matchesTags = activeTagIds.value.length === 0 || card.tags.some(t => activeTagIds.value.includes(t.id))
-  const matchesPriority = activePriorities.value.length === 0 || (card.priority !== null && activePriorities.value.includes(card.priority))
-  const matchesBlocked = !onlyBlocked.value || card.blockedBy.length > 0
-  return matchesSearch && matchesTags && matchesPriority && matchesBlocked
+  return cardMatchesFilters(card, filters.value, isDone)
 }
 
-const searchInput = useTemplateRef('searchInput')
+const allCards = computed(() => store.columns.flatMap(c => c.cards))
+// the list view also shows child cards, so it reports its own counts
+const listCounts = ref<{ shown: number, total: number } | null>(null)
+const filterCounts = computed(() => view.value === 'list' && listCounts.value
+  ? listCounts.value
+  : { shown: allCards.value.filter(matchesFilter).length, total: allCards.value.length })
+
+type BoardView = 'kanban' | 'list' | 'calendar'
+const VIEWS: { value: BoardView, label: string, icon: string }[] = [
+  { value: 'kanban', label: 'Kanban', icon: 'i-lucide-square-kanban' },
+  { value: 'list', label: 'Lista', icon: 'i-lucide-list' },
+  { value: 'calendar', label: 'Calendário', icon: 'i-lucide-calendar-days' }
+]
+function isBoardView(value: unknown): value is BoardView {
+  return value === 'kanban' || value === 'list' || value === 'calendar'
+}
+
+// Last view per board, in a cookie (not localStorage) so the server already renders it: opening the
+// board from the home page or Cmd+K lands on the view used last, with no Kanban flash first.
+const savedViews = useCookie<Record<string, BoardView>>('board-views', {
+  default: () => ({}),
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: 'lax'
+})
+
+// An explicit ?view= (shared link) wins; otherwise the board's saved view.
+const view = computed<BoardView>(() => {
+  const raw = route.query.view
+  if (isBoardView(raw)) return raw
+  const saved = savedViews.value?.[boardId]
+  return isBoardView(saved) ? saved : 'kanban'
+})
+
+function setView(value: BoardView) {
+  savedViews.value = { ...savedViews.value, [boardId]: value }
+  const { view: _view, ...rest } = route.query
+  router.replace({ query: value === 'kanban' ? rest : { ...rest, view: value } })
+}
+
+const filterBar = useTemplateRef('filterBar')
 const columnRefs = useTemplateRef('columnRefs')
 
 defineShortcuts({
-  '/': () => searchInput.value?.inputRef?.focus(),
-  'n': () => columnRefs.value?.[0]?.startAddingCard()
+  '/': () => filterBar.value?.focusSearch(),
+  'n': () => { if (view.value === 'kanban') columnRefs.value?.[0]?.startAddingCard() }
 })
 </script>
 
@@ -284,68 +317,58 @@ defineShortcuts({
             size="sm"
             @click="addingColumn = true"
           >
-            <span class="hidden sm:inline">Add column</span>
+            <span class="hidden sm:inline">Adicionar coluna</span>
           </UButton>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <UInput
-          ref="searchInput"
-          v-model="searchQuery"
-          icon="i-lucide-search"
-          placeholder="Search cards... (/)"
-          size="sm"
-          class="w-full sm:w-64"
-        />
-
-        <div class="flex items-center gap-1.5 flex-wrap">
+      <div class="flex items-start gap-2 flex-wrap">
+        <div
+          class="flex items-center rounded-md border border-default p-0.5 shrink-0"
+          role="tablist"
+          aria-label="Visualização"
+        >
           <button
-            v-for="priority in [...CARD_PRIORITIES].reverse()"
-            :key="priority"
-            class="text-[11px] font-bold px-2 py-1 rounded-md border transition-colors flex items-center gap-1"
-            :class="activePriorities.includes(priority) ? '' : 'border-default text-muted'"
-            :style="activePriorities.includes(priority) ? { background: `${CARD_PRIORITY_COLORS[priority]}1a`, color: CARD_PRIORITY_COLORS[priority], borderColor: CARD_PRIORITY_COLORS[priority] } : undefined"
-            :title="`Filtrar prioridade ${CARD_PRIORITY_LABELS[priority].toLowerCase()}`"
-            @click="togglePriorityFilter(priority)"
+            v-for="option in VIEWS"
+            :key="option.value"
+            role="tab"
+            :aria-selected="view === option.value"
+            class="flex items-center gap-1 text-[12px] font-semibold rounded px-2 py-1 transition-colors"
+            :class="view === option.value ? 'bg-elevated text-default' : 'text-muted hover:text-default'"
+            :title="option.label"
+            @click="setView(option.value)"
           >
             <UIcon
-              name="i-lucide-flag"
-              class="size-3"
+              :name="option.icon"
+              class="size-3.5"
             />
-            {{ CARD_PRIORITY_LABELS[priority] }}
-          </button>
-          <button
-            class="text-[11px] font-bold px-2 py-1 rounded-md border transition-colors flex items-center gap-1"
-            :class="onlyBlocked ? 'bg-error/15 text-error border-error' : 'border-default text-muted'"
-            title="Mostrar só cards bloqueados"
-            @click="onlyBlocked = !onlyBlocked"
-          >
-            <UIcon
-              name="i-lucide-octagon-x"
-              class="size-3"
-            />
-            Bloqueados
-          </button>
-          <span
-            v-if="boardTags.length"
-            class="w-px h-4 bg-default mx-0.5"
-          />
-          <button
-            v-for="tag in boardTags"
-            :key="tag.id"
-            class="text-[11px] font-bold px-2 py-1 rounded-md border transition-colors"
-            :class="activeTagIds.includes(tag.id) ? '' : 'border-default text-muted'"
-            :style="activeTagIds.includes(tag.id) ? { background: `${tag.color}1a`, color: tag.color, borderColor: tag.color } : undefined"
-            @click="toggleTagFilter(tag.id)"
-          >
-            {{ tag.name }}
+            <span class="hidden sm:inline">{{ option.label }}</span>
           </button>
         </div>
+        <BoardFilters
+          ref="filterBar"
+          v-model="filters"
+          :tags="boardTags"
+          :shown="filterCounts.shown"
+          :total="filterCounts.total"
+        />
       </div>
     </div>
 
+    <BoardListView
+      v-if="view === 'list'"
+      :filter="matchesFilter"
+      :tags="boardTags"
+      @open="openCard"
+      @counts="listCounts = $event"
+    />
+    <BoardCalendarView
+      v-else-if="view === 'calendar'"
+      :filter="matchesFilter"
+      @open="openCard"
+    />
     <VueDraggable
+      v-else
       v-model="store.columns"
       :group="{ name: 'columns' }"
       handle=".drag-handle"

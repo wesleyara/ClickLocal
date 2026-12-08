@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ActivityEntry } from '~/composables/useActivity'
+import { CARD_PRIORITY_LABELS, type CardPriority } from '#shared/utils/workflow'
 
 const props = defineProps<{ entries: ActivityEntry[] }>()
 
@@ -12,45 +13,45 @@ function describe(entry: ActivityEntry): { icon: string, text: string } {
 
   switch (entry.eventType) {
     case 'card_created':
-      return { icon: 'i-lucide-plus', text: 'Card created' }
+      return { icon: 'i-lucide-plus', text: 'Card criado' }
     case 'title_changed':
-      return { icon: 'i-lucide-pencil', text: `Renamed to "${payload.to}"` }
+      return { icon: 'i-lucide-pencil', text: `Renomeado para "${payload.to}"` }
     case 'description_changed':
-      return { icon: 'i-lucide-pencil', text: 'Updated the description' }
+      return { icon: 'i-lucide-pencil', text: 'Atualizou a descrição' }
     case 'moved_column':
-      return { icon: 'i-lucide-arrow-right-left', text: 'Moved to another column' }
+      return { icon: 'i-lucide-arrow-right-left', text: 'Mudou de coluna' }
     case 'due_date_changed':
-      return { icon: 'i-lucide-calendar', text: payload.to ? 'Changed the due date' : 'Removed the due date' }
+      return { icon: 'i-lucide-calendar', text: payload.to ? 'Alterou o prazo' : 'Removeu o prazo' }
     case 'priority_changed':
-      return { icon: 'i-lucide-flag', text: payload.to ? `Set priority to ${String(payload.to)}` : 'Removed the priority' }
+      return { icon: 'i-lucide-flag', text: payload.to ? `Prioridade definida como ${CARD_PRIORITY_LABELS[payload.to as CardPriority]?.toLowerCase() ?? String(payload.to)}` : 'Removeu a prioridade' }
     case 'dependency_added':
-      return { icon: 'i-lucide-octagon-x', text: `Blocked by #${payload.blockerId} "${payload.title}"` }
+      return { icon: 'i-lucide-octagon-x', text: `Bloqueado por #${payload.blockerId} "${payload.title}"` }
     case 'dependency_removed':
-      return { icon: 'i-lucide-octagon-minus', text: `No longer blocked by #${payload.blockerId}` }
+      return { icon: 'i-lucide-octagon-minus', text: `Deixou de ser bloqueado por #${payload.blockerId}` }
     case 'card_archived':
-      return { icon: 'i-lucide-archive', text: 'Archived the card' }
+      return { icon: 'i-lucide-archive', text: 'Arquivou o card' }
     case 'card_unarchived':
-      return { icon: 'i-lucide-archive-restore', text: 'Restored the card' }
+      return { icon: 'i-lucide-archive-restore', text: 'Restaurou o card' }
     case 'subtask_added':
-      return { icon: 'i-lucide-check-square', text: `Added subtask "${payload.title}"` }
+      return { icon: 'i-lucide-check-square', text: `Adicionou o item "${payload.title}"` }
     case 'subtask_completed':
-      return { icon: 'i-lucide-check-square', text: `Completed subtask "${payload.title}"` }
+      return { icon: 'i-lucide-check-square', text: `Concluiu o item "${payload.title}"` }
     case 'subtask_reopened':
-      return { icon: 'i-lucide-square', text: `Reopened subtask "${payload.title}"` }
+      return { icon: 'i-lucide-square', text: `Reabriu o item "${payload.title}"` }
     case 'subtask_removed':
-      return { icon: 'i-lucide-x', text: `Removed subtask "${payload.title}"` }
+      return { icon: 'i-lucide-x', text: `Removeu o item "${payload.title}"` }
     case 'child_card_added':
-      return { icon: 'i-lucide-git-branch', text: `Added subtask card "${payload.title}"` }
+      return { icon: 'i-lucide-git-branch', text: `Adicionou o card filho "${payload.title}"` }
     case 'tag_added':
-      return { icon: 'i-lucide-tag', text: `Added tag "${payload.tagName}"` }
+      return { icon: 'i-lucide-tag', text: `Adicionou a tag "${payload.tagName}"` }
     case 'tag_removed':
-      return { icon: 'i-lucide-tag', text: `Removed tag "${payload.tagName}"` }
+      return { icon: 'i-lucide-tag', text: `Removeu a tag "${payload.tagName}"` }
     case 'comment_added':
-      return { icon: 'i-lucide-message-square', text: 'Added a comment' }
+      return { icon: 'i-lucide-message-square', text: 'Comentou' }
     case 'time_entry_added':
       return {
         icon: 'i-lucide-clock',
-        text: `Logged ${formatElapsed(payload.durationMs as number)}${payload.source === 'manual' ? ' manually' : ''}`
+        text: `Registrou ${formatElapsed(payload.durationMs as number)}${payload.source === 'manual' ? ' manualmente' : ''}`
       }
     default:
       return { icon: 'i-lucide-circle', text: entry.eventType }
@@ -60,7 +61,7 @@ function describe(entry: ActivityEntry): { icon: string, text: string } {
 
 <template>
   <div class="flex flex-col gap-3">
-    <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">Activity</span>
+    <span class="text-[11.5px] font-extrabold uppercase tracking-wide text-muted">Atividade</span>
 
     <div
       v-if="!entries.length"

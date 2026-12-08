@@ -46,7 +46,7 @@ async function restore(cardId: number) {
       size="sm"
       @click="open = true"
     >
-      <span class="hidden sm:inline">Archived</span>
+      <span class="hidden sm:inline">Arquivados</span>
     </UButton>
 
     <template #body>
@@ -74,7 +74,7 @@ async function restore(cardId: number) {
             </p>
           </div>
           <UButton
-            label="Restore"
+            label="Restaurar"
             size="xs"
             color="neutral"
             variant="outline"

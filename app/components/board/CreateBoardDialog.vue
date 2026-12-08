@@ -51,7 +51,7 @@ async function removeTemplate(id: string, templateName: string) {
   >
     <UButton
       icon="i-lucide-plus"
-      label="New board"
+      label="Novo board"
     />
 
     <template #body>

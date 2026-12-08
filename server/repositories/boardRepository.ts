@@ -40,6 +40,29 @@ export const boardRepository = {
     })
   },
 
+  findCardLineage(id: number) {
+    return db.card.findUnique({ where: { id }, select: { id: true, parentId: true } })
+  },
+
+  /** Same shape as the cards in findByIdWithColumnsAndCards, for a handful of ids. */
+  findBoardCardsByIds(boardId: number, ids: number[]) {
+    if (ids.length === 0) return Promise.resolve([])
+    return db.card.findMany({
+      where: { id: { in: ids }, archived: false, parentId: null, column: { boardId } },
+      include: {
+        subtasks: { select: { completed: true } },
+        tags: { include: { tag: true } },
+        timeEntries: { where: { endedAt: null }, select: { id: true, startedAt: true } },
+        children: { where: { archived: false }, select: { columnId: true } },
+        ado: true
+      }
+    })
+  },
+
+  findColumnRefs(boardId: number) {
+    return db.boardColumn.findMany({ where: { boardId }, select: { id: true, name: true, color: true, position: true } })
+  },
+
   findByIdWithStructure(id: number) {
     return db.board.findUnique({
       where: { id },

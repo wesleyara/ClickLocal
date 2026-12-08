@@ -53,7 +53,7 @@ function createTag() {
             name="i-lucide-plus"
             class="size-3"
           />
-          Add
+          Adicionar
         </button>
 
         <template #content>

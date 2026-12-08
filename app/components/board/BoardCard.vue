@@ -45,6 +45,11 @@ watchEffect(() => {
 })
 onUnmounted(() => clearInterval(tickInterval))
 
+const cardDueStatus = computed(() => {
+  const category = boardStore.columns.find(c => c.id === props.card.columnId)?.category
+  return dueStatus(props.card.dueDate, category === 'done')
+})
+
 const runningElapsed = computed(() => {
   if (!props.card.runningTimerStartedAt) return null
   const totalSeconds = Math.max(0, Math.floor((now.value - new Date(props.card.runningTimerStartedAt).getTime()) / 1000))
@@ -183,13 +188,15 @@ const runningElapsed = computed(() => {
       </span>
       <span
         v-if="card.dueDate"
-        class="flex items-center gap-1.5"
+        class="flex items-center gap-1.5 rounded-md"
+        :class="cardDueStatus ? `${DUE_STATUS_CLASSES[cardDueStatus]} px-1.5 py-0.5` : ''"
+        :title="cardDueStatus ? DUE_STATUS_LABELS[cardDueStatus] : 'Prazo'"
       >
         <UIcon
-          name="i-lucide-calendar"
+          :name="cardDueStatus === 'overdue' ? 'i-lucide-calendar-x' : 'i-lucide-calendar'"
           class="size-3"
         />
-        {{ new Date(card.dueDate).toLocaleDateString() }}
+        {{ formatDueDate(card.dueDate) }}
       </span>
     </div>
 

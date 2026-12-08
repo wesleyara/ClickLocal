@@ -100,12 +100,7 @@ export const useBoardStore = defineStore('board', {
       }
 
       const mark = (id: number, kind: 'new' | 'changed') => {
-        if (!highlight) return
-        this.highlights[id] = kind
-        setTimeout(() => {
-          const { [id]: _done, ...rest } = this.highlights
-          this.highlights = rest
-        }, 1800)
+        if (highlight) this.flash(id, kind)
       }
 
       this.columns = result.columns.map((incoming) => {
@@ -129,6 +124,48 @@ export const useBoardStore = defineStore('board', {
         })
         return column
       })
+    },
+
+    /** Refetch only the given cards (and their top-level parents) and patch them in place. */
+    async patchCards(ids: number[], options: { highlight?: boolean } = {}) {
+      if (!this.board || ids.length === 0) return
+      const result = await $fetch<{ cards: BoardCard[], removed: number[] }>(`/api/boards/${this.board.id}/cards`, {
+        query: { ids: ids.join(',') }
+      })
+      const removed = new Set(result.removed)
+      for (const column of this.columns) {
+        if (column.cards.some(c => removed.has(c.id))) column.cards = column.cards.filter(c => !removed.has(c.id))
+      }
+
+      const highlight = options.highlight ?? false
+      for (const incoming of result.cards) {
+        const from = this.columns.find(c => c.cards.some(card => card.id === incoming.id))
+        const existing = from?.cards.find(c => c.id === incoming.id)
+        const target = this.columns.find(c => c.id === incoming.columnId)
+        if (!target) continue
+
+        const changed = !existing || (Object.keys(incoming) as (keyof BoardCard)[])
+          .some(key => JSON.stringify(existing[key]) !== JSON.stringify(incoming[key]))
+        if (!changed) continue
+
+        const card = existing ? Object.assign(existing, incoming) : incoming
+        if (from !== target || existing?.position !== incoming.position || !existing) {
+          if (from) from.cards = from.cards.filter(c => c.id !== card.id)
+          const cards = target.cards.filter(c => c.id !== card.id)
+          const index = cards.findIndex(c => c.position > card.position)
+          cards.splice(index === -1 ? cards.length : index, 0, card)
+          target.cards = cards
+        }
+        if (highlight) this.flash(card.id, existing ? 'changed' : 'new')
+      }
+    },
+
+    flash(id: number, kind: 'new' | 'changed') {
+      this.highlights[id] = kind
+      setTimeout(() => {
+        const { [id]: _done, ...rest } = this.highlights
+        this.highlights = rest
+      }, 1800)
     },
 
     async updateBoard(input: { name?: string, description?: string | null }) {
@@ -184,9 +221,13 @@ export const useBoardStore = defineStore('board', {
       return result.trashItemId
     },
 
-    /** Recompute positions from current in-memory (post-drag) order and persist all of them. */
-    async persistCardOrder() {
-      const updates = this.columns.flatMap(column =>
+    /**
+     * Recompute positions from the current in-memory (post-drag) order and persist them — only for
+     * `columnIds` when given (the columns a drag touched), the whole board otherwise.
+     */
+    async persistCardOrder(columnIds?: number[]) {
+      const scope = columnIds ? this.columns.filter(c => columnIds.includes(c.id)) : this.columns
+      const updates = scope.flatMap(column =>
         column.cards.map((card, index) => {
           card.columnId = column.id
           card.position = (index + 1) * 1000
@@ -215,6 +256,45 @@ export const useBoardStore = defineStore('board', {
       })
       if (this.board) await this.loadBoard(this.board.id)
       return result
+    },
+
+    /** Move several cards to the end of one column in a single request (list view bulk action). */
+    async moveCards(cardIds: number[], columnId: number) {
+      const target = this.columns.find(c => c.id === columnId)
+      let position = Math.max(0, ...(target?.cards.map(c => c.position) ?? []))
+      const body = cardIds.map(id => ({ id, columnId, position: (position += 1000) }))
+      if (body.length === 0) return { failures: [], warnings: [] }
+      const result = await $fetch<{ failures: { cardId: number, reason: string }[], warnings?: { cardId: number, message: string }[] }>('/api/cards/reorder', {
+        method: 'PATCH',
+        body
+      })
+      if (this.board) await this.loadBoard(this.board.id)
+      return result
+    },
+
+    /** PATCH plain card fields and apply them to the board copy without a refetch. */
+    async updateCardFields(cardId: number, patch: { priority?: CardPriority | null, dueDate?: string | null, archived?: boolean }) {
+      await $fetch(`/api/cards/${cardId}`, { method: 'PATCH', body: patch })
+      for (const column of this.columns) {
+        const card = column.cards.find(c => c.id === cardId)
+        if (!card) continue
+        Object.assign(card, patch)
+        if (patch.archived) column.cards = column.cards.filter(c => c.id !== cardId)
+        return
+      }
+    },
+
+    async addCardTag(cardId: number, tag: BoardTag) {
+      const card = this.columns.flatMap(c => c.cards).find(c => c.id === cardId)
+      if (card?.tags.some(t => t.id === tag.id)) return
+      await $fetch(`/api/cards/${cardId}/tags`, { method: 'POST', body: { tagId: tag.id } })
+      card?.tags.push(tag)
+    },
+
+    async removeCardTag(cardId: number, tagId: number) {
+      await $fetch(`/api/cards/${cardId}/tags/${tagId}`, { method: 'DELETE' })
+      const card = this.columns.flatMap(c => c.cards).find(c => c.id === cardId)
+      if (card) card.tags = card.tags.filter(t => t.id !== tagId)
     },
 
     async persistColumnOrder() {

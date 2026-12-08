@@ -8,7 +8,7 @@ const card = Number.isSafeInteger(id) && id > 0
   : null
 
 if (!card?.boardId) {
-  throw createError({ statusCode: 404, statusMessage: 'Card not found', fatal: true })
+  throw createError({ statusCode: 404, statusMessage: 'Card não encontrado', fatal: true })
 }
 
 await navigateTo({ path: `/boards/${card.boardId}`, query: { card: card.id } }, { replace: true })
