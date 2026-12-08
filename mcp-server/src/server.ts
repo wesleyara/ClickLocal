@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { registerBoardTools } from './tools/boards.js'
+import { registerTrashTools } from './tools/trash.js'
 import { registerCardTools } from './tools/cards.js'
 import { registerColumnTools } from './tools/columns.js'
 import { registerTemplateTools } from './tools/templates.js'
@@ -24,6 +25,7 @@ export function buildServer(): McpServer {
   }, { instructions: INSTRUCTIONS })
 
   registerBoardTools(server)
+  registerTrashTools(server)
   registerColumnTools(server)
   registerCardTools(server)
   registerTemplateTools(server)

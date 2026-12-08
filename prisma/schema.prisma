@@ -75,7 +75,7 @@ model BoardTemplateTag {
 
 model Card {
   id          Int       @id @default(autoincrement())
-  columnId   Int       @map("column_id")
+  columnId    Int       @map("column_id")
   parentId    Int?      @map("parent_id")
   title       String
   description String?
@@ -250,4 +250,21 @@ model AppSetting {
   value String
 
   @@map("app_settings")
+}
+
+/// A deleted board, column or card, kept for 30 days so it can be restored. `payload` is a JSON snapshot of every row
+/// the delete removed (see `server/utils/trash.ts`); restoring re-inserts those rows with their original ids.
+model TrashItem {
+  id        Int      @id @default(autoincrement())
+  kind      String
+  entityId  Int      @map("entity_id")
+  title     String
+  boardId   Int?     @map("board_id")
+  boardName String?  @map("board_name")
+  cardCount Int      @default(0) @map("card_count")
+  payload   String
+  deletedAt DateTime @default(now()) @map("deleted_at")
+
+  @@index([deletedAt])
+  @@map("trash_items")
 }

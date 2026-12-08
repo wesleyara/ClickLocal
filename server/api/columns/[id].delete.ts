@@ -5,10 +5,8 @@ export default defineEventHandler(async (event) => {
   const id = requireIdParam(event)
 
   try {
-    await deleteColumn(id)
+    return { success: true, ...await deleteColumn(id) }
   } catch {
     throw createError({ statusCode: 404, statusMessage: 'Column not found' })
   }
-
-  return { success: true }
 })

@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { boardRepository } from '../repositories/boardRepository'
 import { nextPosition } from '../utils/position'
 import { resolveTemplate, templateToBoardCreateData } from './boardTemplates'
+import { trashBoard } from './trash'
 
 export async function listBoards() {
   const boards = await boardRepository.findMany()
@@ -46,8 +47,10 @@ export function updateBoard(id: number, input: { name?: string, description?: st
   return boardRepository.update(id, data)
 }
 
+/** Moves the board (with its columns, cards and everything under them) to the trash, where it can be restored for 30 days. */
 export async function deleteBoard(id: number) {
-  await boardRepository.delete(id)
+  const item = await trashBoard(id)
+  return { trashItemId: item.id }
 }
 
 export function listArchivedCards(boardId: number) {

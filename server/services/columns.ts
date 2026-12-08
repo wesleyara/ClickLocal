@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { columnRepository } from '../repositories/columnRepository'
 import { nextPosition } from '../utils/position'
+import { trashColumn } from './trash'
 
 export async function createColumn(boardId: number, input: { name: string }) {
   const last = await columnRepository.findLastByPosition(boardId)
@@ -21,8 +22,10 @@ export function updateColumn(id: number, input: { name?: string, color?: string,
   return columnRepository.update(id, data)
 }
 
+/** Moves the column and its cards to the trash, where it can be restored for 30 days. */
 export async function deleteColumn(id: number) {
-  await columnRepository.delete(id)
+  const item = await trashColumn(id)
+  return { trashItemId: item.id }
 }
 
 export function reorderColumns(updates: { id: number, position: number }[]) {

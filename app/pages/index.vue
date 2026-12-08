@@ -3,14 +3,17 @@ const { boards, pending, refresh, deleteBoard } = useBoards()
 await refresh()
 
 const { confirm } = useConfirm()
+const { notifyTrashed } = useTrash()
 
 async function handleDelete(board: { id: number, name: string }) {
   const ok = await confirm({
     title: `Excluir "${board.name}"?`,
-    description: 'Todas as colunas e cards desse board serão apagados permanentemente.',
+    description: 'O board vai para a lixeira com todas as colunas e cards, e pode ser restaurado por 30 dias.',
     confirmLabel: 'Excluir board'
   })
-  if (ok) await deleteBoard(board.id)
+  if (!ok) return
+  const trashItemId = await deleteBoard(board.id)
+  notifyTrashed(trashItemId, `Board "${board.name}"`, () => refresh())
 }
 </script>
 

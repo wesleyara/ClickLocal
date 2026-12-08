@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
-import { copyFile, mkdir, mkdtemp, readdir, rename, rm, unlink } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readdir, rename, rm, stat, unlink } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -8,14 +8,20 @@ import { promisify } from 'node:util'
 import { PrismaClient } from '@prisma/client'
 import { ZipArchive, type ZipEntryData } from 'archiver'
 import {
+  AUTO_PREFIX,
   BackupError,
   DB_ENTRY,
   KEEP_PRE_RESTORE,
   MANIFEST_ENTRY,
   MAX_RESTORE_BYTES,
+  PRE_RESTORE_PREFIX,
   UPLOADS_PREFIX,
+  backupTimestamp,
   checkCompatibility,
+  isDailyBackupDue,
+  parseBackupName,
   resolveDbPath,
+  selectAutoBackupsToDelete,
   type BackupManifest,
   type DbInspection
 } from '../utils/backup'
@@ -26,12 +32,17 @@ import { UPLOAD_DIR } from '../utils/storage'
 const run = promisify(execFile)
 
 const DATA_DIR = join(process.cwd(), 'data')
-const PRE_RESTORE_DIR = join(DATA_DIR, 'backups')
+const BACKUPS_DIR = join(DATA_DIR, 'backups')
 
 let restoring = false
+let autoBackupRunning = false
+
+export function isRestoring() {
+  return restoring
+}
 
 function timestamp() {
-  return new Date().toISOString().replace(/[:.]/g, '-')
+  return backupTimestamp()
 }
 
 async function listUploads() {
@@ -101,16 +112,16 @@ async function moveFile(from: string, to: string) {
 async function savePreRestoreBackup() {
   const { dir, zipPath } = await createBackupFile()
   try {
-    await mkdir(PRE_RESTORE_DIR, { recursive: true })
-    const target = join(PRE_RESTORE_DIR, `pre-restore-${timestamp()}.zip`)
+    await mkdir(BACKUPS_DIR, { recursive: true })
+    const target = join(BACKUPS_DIR, `${PRE_RESTORE_PREFIX}${timestamp()}.zip`)
     await moveFile(zipPath, target)
 
-    const old = (await readdir(PRE_RESTORE_DIR))
-      .filter(name => name.startsWith('pre-restore-') && name.endsWith('.zip'))
+    const old = (await readdir(BACKUPS_DIR))
+      .filter(name => name.startsWith(PRE_RESTORE_PREFIX) && name.endsWith('.zip'))
       .sort()
       .reverse()
       .slice(KEEP_PRE_RESTORE)
-    await Promise.all(old.map(name => unlink(join(PRE_RESTORE_DIR, name))))
+    await Promise.all(old.map(name => unlink(join(BACKUPS_DIR, name))))
 
     return target
   } finally {
@@ -133,6 +144,7 @@ export interface RestoreResult {
  */
 export async function restoreBackup(upload: Readable): Promise<RestoreResult> {
   if (restoring) throw new BackupError('Já existe uma restauração em andamento')
+  if (autoBackupRunning) throw new BackupError('Um backup automático está em andamento. Tente de novo em instantes')
   restoring = true
 
   const dbPath = resolveDbPath()
@@ -202,4 +214,53 @@ export async function restoreBackup(upload: Readable): Promise<RestoreResult> {
     restoring = false
     await rm(workDir, { recursive: true, force: true })
   }
+}
+
+async function listBackupDir() {
+  return readdir(BACKUPS_DIR).catch(() => [] as string[])
+}
+
+/**
+ * Takes today's automatic backup (`data/backups/auto-<date>.zip`) unless one exists, then prunes old ones by the
+ * retention rule. Called on a timer by the maintenance plugin; returns the new file name, or null if nothing was due.
+ */
+export async function runDailyBackupIfDue(now = new Date()) {
+  if (restoring || autoBackupRunning) return null
+  if (!isDailyBackupDue(await listBackupDir(), now)) return null
+
+  autoBackupRunning = true
+  try {
+    const { dir, zipPath } = await createBackupFile()
+    try {
+      await mkdir(BACKUPS_DIR, { recursive: true })
+      const name = `${AUTO_PREFIX}${backupTimestamp(now)}.zip`
+      await moveFile(zipPath, join(BACKUPS_DIR, name))
+      const expired = selectAutoBackupsToDelete(await listBackupDir())
+      await Promise.all(expired.map(old => unlink(join(BACKUPS_DIR, old)).catch(() => {})))
+      return name
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  } finally {
+    autoBackupRunning = false
+  }
+}
+
+/** Backups the app wrote to data/backups (automatic, pre-restore and pre-migration), newest first. */
+export async function listStoredBackups() {
+  const names = await listBackupDir()
+  const backups = await Promise.all(names.map(async (name) => {
+    const parsed = parseBackupName(name)
+    if (!parsed) return null
+    const { size } = await stat(join(BACKUPS_DIR, name))
+    return { name, kind: parsed.kind, createdAt: parsed.createdAt, size }
+  }))
+  return backups
+    .filter(b => b !== null)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+}
+
+/** Absolute path of a stored backup, or null for any name the app didn't write (so it can't be used to read other files). */
+export function storedBackupPath(name: string) {
+  return parseBackupName(name) ? join(BACKUPS_DIR, name) : null
 }

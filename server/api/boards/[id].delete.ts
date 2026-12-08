@@ -5,10 +5,8 @@ export default defineEventHandler(async (event) => {
   const id = requireIdParam(event)
 
   try {
-    await deleteBoard(id)
+    return { success: true, ...await deleteBoard(id) }
   } catch {
     throw createError({ statusCode: 404, statusMessage: 'Board not found' })
   }
-
-  return { success: true }
 })

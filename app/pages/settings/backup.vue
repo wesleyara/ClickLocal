@@ -8,6 +8,26 @@ interface RestoreResult {
   preRestoreFile: string
 }
 
+interface StoredBackup {
+  name: string
+  kind: 'auto' | 'pre-restore' | 'pre-migrate'
+  createdAt: string
+  size: number
+}
+
+const STORED_KIND = {
+  'auto': 'Diário',
+  'pre-restore': 'Antes de restaurar',
+  'pre-migrate': 'Antes de migração'
+} as const
+
+const { data: storedBackups } = await useFetch<StoredBackup[]>('/api/backup/files', { default: () => [] })
+
+function formatSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
 const toast = useToast()
 const { confirm } = useConfirm()
 
@@ -89,6 +109,52 @@ async function handleFile(event: Event) {
           download
         />
       </div>
+    </div>
+
+    <div class="bg-default border border-default rounded-2xl p-5 flex flex-col gap-4">
+      <div>
+        <h2 class="text-[15px] font-bold tracking-tight">
+          Backups automáticos
+        </h2>
+        <p class="text-[12.5px] text-muted mt-1">
+          O ClickLocal salva um backup por dia em <code>data/backups</code> e guarda os 7 últimos dias e mais 4 semanas.
+          Também guarda uma cópia antes de cada restauração e antes de cada atualização do banco (migração).
+        </p>
+      </div>
+      <p
+        v-if="!storedBackups.length"
+        class="text-[12.5px] text-dimmed"
+      >
+        Nenhum ainda. O primeiro sai cerca de um minuto depois que o app sobe.
+      </p>
+      <ul
+        v-else
+        class="divide-y divide-default -mx-5 border-t border-default"
+      >
+        <li
+          v-for="backup in storedBackups"
+          :key="backup.name"
+          class="flex items-center gap-3 px-5 py-2.5"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="text-[13px] font-bold">
+              {{ new Date(backup.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) }}
+            </p>
+            <p class="text-[12px] text-muted">
+              {{ STORED_KIND[backup.kind] }} &middot; {{ formatSize(backup.size) }}
+            </p>
+          </div>
+          <UButton
+            icon="i-lucide-download"
+            size="sm"
+            variant="ghost"
+            :aria-label="`Baixar ${backup.name}`"
+            external
+            :to="`/api/backup/files/${backup.name}`"
+            download
+          />
+        </li>
+      </ul>
     </div>
 
     <div class="bg-default border border-default rounded-2xl p-5 flex flex-col gap-4">

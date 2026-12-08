@@ -146,8 +146,9 @@ export const useBoardStore = defineStore('board', {
     },
 
     async deleteColumn(id: number) {
-      await $fetch(`/api/columns/${id}`, { method: 'DELETE' })
+      const result = await $fetch<{ trashItemId?: number }>(`/api/columns/${id}`, { method: 'DELETE' })
       this.columns = this.columns.filter(c => c.id !== id)
+      return result.trashItemId
     },
 
     async createCard(columnId: number, title: string) {
@@ -169,10 +170,11 @@ export const useBoardStore = defineStore('board', {
     },
 
     async deleteCard(id: number) {
-      await $fetch(`/api/cards/${id}`, { method: 'DELETE' })
+      const result = await $fetch<{ trashItemId?: number }>(`/api/cards/${id}`, { method: 'DELETE' })
       for (const column of this.columns) {
         column.cards = column.cards.filter(c => c.id !== id)
       }
+      return result.trashItemId
     },
 
     /** Recompute positions from current in-memory (post-drag) order and persist all of them. */

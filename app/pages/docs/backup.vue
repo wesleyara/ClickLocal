@@ -21,7 +21,8 @@ docker compose up -d`
     <h1>Backup e restauração</h1>
     <p>
       Todos os seus dados ficam em dois lugares: o banco SQLite e a pasta de anexos (<code>data/uploads</code>). O backup junta os dois em
-      um único <code>.zip</code> que você baixa pelo navegador e guarda onde quiser. Não há nuvem nem agendamento: o backup roda quando você pede.
+      um único <code>.zip</code> que você baixa pelo navegador e guarda onde quiser. Não há nuvem: tudo fica no seu disco. Além do backup que você baixa quando quiser, o app guarda
+      <a href="#backups-automaticos">backups automáticos</a> e mantém o que você exclui na <a href="#lixeira">lixeira</a> por 30 dias.
     </p>
 
     <h2>Fazer backup</h2>
@@ -39,6 +40,49 @@ docker compose up -d`
         </tbody>
       </table>
     </div>
+
+    <h2 id="backups-automaticos">
+      Backups automáticos
+    </h2>
+    <p>Com o app rodando, o ClickLocal salva sozinho em <code>data/backups</code>:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Arquivo</th><th>Quando</th><th>Quantos ficam</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>auto-*.zip</code></td><td>Um por dia (o primeiro cerca de 1 minuto depois que o app sobe). Mesmo formato do backup baixado: banco e anexos.</td><td>Os 7 últimos dias e mais o último de cada uma das 4 semanas anteriores</td></tr>
+          <tr><td><code>pre-migrate-*.db</code></td><td>Ao subir o container (ou em <code>npm run db:deploy</code>), se houver migrations do banco para aplicar. Só o banco.</td><td>3</td></tr>
+          <tr><td><code>pre-restore-*.zip</code></td><td>Antes de restaurar um backup.</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Todos aparecem em <NuxtLink to="/settings/backup">Backup</NuxtLink> para baixar. Um <code>.zip</code> é restaurado pela interface, como qualquer backup.
+      Um <code>pre-migrate-*.db</code> é só o banco: com o app parado, copie-o por cima de <code>data/clicklocal.db</code>.
+    </p>
+    <DocsCallout
+      type="info"
+      title="Ainda é o mesmo disco"
+    >
+      Os backups automáticos protegem contra exclusões e migrations ruins, não contra perder o disco. Copie um backup para outro lugar de vez em quando.
+      Para desligar o agendamento, defina <code>CLICKLOCAL_AUTO_BACKUP=off</code>.
+    </DocsCallout>
+
+    <h2 id="lixeira">
+      Lixeira
+    </h2>
+    <p>
+      Excluir um board, uma coluna ou um card, pela interface ou pelo MCP, não apaga nada na hora: o item vai para a
+      <NuxtLink to="/settings/lixeira">Lixeira</NuxtLink> com tudo que estava nele (cards filhos, subtasks, tags, comentários, horas, histórico e anexos).
+    </p>
+    <ul>
+      <li>Logo depois de excluir, o aviso traz um botão <strong>Desfazer</strong>.</li>
+      <li><strong>Restaurar</strong> traz o item de volta com os mesmos ids, no mesmo lugar em que estava.</li>
+      <li>Se a coluna de um card não existe mais, ele volta na primeira coluna do board. Se o board também foi excluído, restaure o board primeiro.</li>
+      <li>Depois de <strong>30 dias</strong>, o item é apagado de vez, junto com os arquivos dos anexos. Você também pode excluir um item ou esvaziar a lixeira antes disso.</li>
+      <li>Agentes podem listar e restaurar pelo MCP, mas não apagar de vez.</li>
+    </ul>
 
     <h2>Restaurar um backup</h2>
     <p>
@@ -102,7 +146,8 @@ docker compose up -d`
       type="warning"
       title="A exclusão é definitiva"
     >
-      Não existe lixeira: o arquivo é apagado do disco e do banco. Se quiser uma rede de segurança, baixe um backup antes. Excluir um card já remove os anexos dele.
+      Anexos órfãos não passam pela lixeira: o arquivo é apagado do disco e do banco. Se quiser uma rede de segurança, baixe um backup antes. Os anexos de um card
+      excluído ficam na lixeira com ele e só são apagados quando ele sai de lá.
     </DocsCallout>
 
     <h2>Limites e cuidados</h2>

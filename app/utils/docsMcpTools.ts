@@ -21,9 +21,16 @@ export const mcpToolGroups: McpToolGroup[] = [
       { name: 'clicklocal_list_archived_cards', params: 'boardId', description: 'Lista os cards arquivados' },
       { name: 'clicklocal_create_board', params: 'name, description?, templateId?', description: 'Cria um board, opcionalmente a partir de um template' },
       { name: 'clicklocal_update_board', params: 'boardId, name?, description?', description: 'Renomeia ou altera a descrição (informe ao menos um)' },
-      { name: 'clicklocal_delete_board', params: 'boardId', description: 'Exclui o board com colunas e cards' },
+      { name: 'clicklocal_delete_board', params: 'boardId', description: 'Move o board, com colunas e cards, para a lixeira' },
       { name: 'clicklocal_update_board_tag', params: 'boardId, tagId, name?, color?', description: 'Renomeia ou recolore a tag' },
       { name: 'clicklocal_delete_board_tag', params: 'boardId, tagId', description: 'Exclui a tag' }
+    ]
+  },
+  {
+    title: 'Lixeira',
+    tools: [
+      { name: 'clicklocal_list_trash', params: 'nenhum', description: 'Lista o que foi excluído e ainda pode ser restaurado (30 dias)' },
+      { name: 'clicklocal_restore_trash_item', params: 'trashItemId', description: 'Restaura um board, coluna ou card com tudo que havia nele' }
     ]
   },
   {
@@ -31,7 +38,7 @@ export const mcpToolGroups: McpToolGroup[] = [
     tools: [
       { name: 'clicklocal_create_column', params: 'boardId, name', description: 'Cria uma coluna no fim do board' },
       { name: 'clicklocal_update_column', params: 'columnId, name?, color?', description: 'Renomeia ou recolore a coluna' },
-      { name: 'clicklocal_delete_column', params: 'columnId', description: 'Exclui a coluna e seus cards' },
+      { name: 'clicklocal_delete_column', params: 'columnId', description: 'Move a coluna e seus cards para a lixeira' },
       { name: 'clicklocal_reorder_columns', params: 'boardId, orderedColumnIds', description: 'Define a ordem das colunas; informe todas' }
     ]
   },
@@ -51,7 +58,7 @@ export const mcpToolGroups: McpToolGroup[] = [
       { name: 'clicklocal_create_card', params: 'columnId, title, description?', description: 'Cria um card; a descrição é Markdown' },
       { name: 'clicklocal_create_child_card', params: 'parentCardId, title', description: 'Cria um card filho' },
       { name: 'clicklocal_update_card', params: 'cardId, title?, description?, columnId?, dueDate?, archived?', description: 'Edita, move de coluna ou arquiva. Exige ao menos um campo. dueDate é ISO 8601 ou null' },
-      { name: 'clicklocal_delete_card', params: 'cardId', description: 'Exclui o card' },
+      { name: 'clicklocal_delete_card', params: 'cardId', description: 'Move o card e seus filhos para a lixeira' },
       { name: 'clicklocal_reorder_cards', params: 'boardId, columnId, orderedCardIds', description: 'Define a ordem dos cards da coluna; cards de outras colunas do board são movidos para ela' },
       { name: 'clicklocal_list_card_activity', params: 'cardId', description: 'Histórico de atividade do card' }
     ]

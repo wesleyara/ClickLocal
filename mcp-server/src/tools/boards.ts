@@ -170,7 +170,7 @@ export function registerBoardTools(server: McpServer) {
     'clicklocal_delete_board',
     {
       title: 'Excluir board',
-      description: 'Exclui um board com todas as suas colunas e cards. Irreversível.',
+      description: 'Exclui um board com todas as suas colunas e cards. Vai para a lixeira (restaurável por 30 dias com clicklocal_restore_trash_item). Só exclua quando o usuário pedir explicitamente.',
       inputSchema: {
         boardId: z.number().int().positive().describe('ID do board')
       }
@@ -178,8 +178,8 @@ export function registerBoardTools(server: McpServer) {
     async ({ boardId }) => {
       try {
         await assertBoardAllowed(boardId)
-        await apiFetch(`/boards/${boardId}`, { method: 'DELETE' })
-        return { content: [{ type: 'text', text: `Board ${boardId} excluído.` }] }
+        const { trashItemId } = await apiFetch<{ trashItemId: number }>(`/boards/${boardId}`, { method: 'DELETE' })
+        return { content: [{ type: 'text', text: `Board ${boardId} movido para a lixeira (item ${trashItemId}).` }] }
       } catch (err) {
         return toToolError(err)
       }

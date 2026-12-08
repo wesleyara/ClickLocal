@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
+    "db:deploy": "node scripts/pre-migrate-backup.mjs; prisma migrate deploy",
     "test": "vitest run"
   },
   "dependencies": {

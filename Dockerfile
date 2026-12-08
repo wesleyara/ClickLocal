@@ -31,9 +31,10 @@ ENV DATABASE_URL="file:/app/data/clicklocal.db"
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.output ./.output
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/scripts ./scripts
 COPY --from=builder /app/package.json ./package.json
 
 EXPOSE 8880
 VOLUME ["/app/data"]
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node .output/server/index.mjs"]
+CMD ["sh", "-c", "node scripts/pre-migrate-backup.mjs; npx prisma migrate deploy && node .output/server/index.mjs"]

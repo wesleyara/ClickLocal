@@ -14,7 +14,8 @@ const settingsItems = [[
   { label: 'Geral', icon: 'i-lucide-settings-2', to: '/settings/geral' },
   { label: 'Azure DevOps', icon: 'i-lucide-plug-zap', to: '/settings/azure-devops' },
   { label: 'Anexos', icon: 'i-lucide-paperclip', to: '/settings/anexos' },
-  { label: 'Backup', icon: 'i-lucide-database-backup', to: '/settings/backup' }
+  { label: 'Backup', icon: 'i-lucide-database-backup', to: '/settings/backup' },
+  { label: 'Lixeira', icon: 'i-lucide-trash-2', to: '/settings/lixeira' }
 ]]
 
 const docsItems = docsNav.map(group => [

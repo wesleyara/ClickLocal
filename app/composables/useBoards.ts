@@ -29,8 +29,9 @@ export function useBoards() {
   }
 
   async function deleteBoard(id: number) {
-    await $fetch(`/api/boards/${id}`, { method: 'DELETE' })
+    const result = await $fetch<{ trashItemId?: number }>(`/api/boards/${id}`, { method: 'DELETE' })
     boards.value = boards.value.filter(b => b.id !== id)
+    return result.trashItemId
   }
 
   return { boards, pending, refresh, createBoard, deleteBoard }

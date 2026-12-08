@@ -23,6 +23,7 @@ const dragging = useBoardDragging()
 const boardIdRef = computed(() => boardId)
 const { tags: boardTags } = useBoardTags(boardIdRef)
 const { confirm } = useConfirm()
+const { notifyTrashed } = useTrash()
 const toast = useToast()
 
 const editingBoardName = ref(false)
@@ -95,17 +96,25 @@ async function submitNewColumn() {
 }
 
 async function handleDeleteCard(id: number) {
-  const ok = await confirm({ title: 'Excluir este card?', confirmLabel: 'Excluir card' })
-  if (ok) await store.deleteCard(id)
+  const ok = await confirm({
+    title: 'Excluir este card?',
+    description: 'O card vai para a lixeira junto com os cards filhos, e pode ser restaurado por 30 dias.',
+    confirmLabel: 'Excluir card'
+  })
+  if (!ok) return
+  const trashItemId = await store.deleteCard(id)
+  notifyTrashed(trashItemId, 'Card', () => store.loadBoard(boardId))
 }
 
 async function handleDeleteColumn(id: number) {
   const ok = await confirm({
     title: 'Excluir esta coluna?',
-    description: 'Todos os cards dessa coluna serão apagados permanentemente.',
+    description: 'A coluna vai para a lixeira com todos os cards, e pode ser restaurada por 30 dias.',
     confirmLabel: 'Excluir coluna'
   })
-  if (ok) await store.deleteColumn(id)
+  if (!ok) return
+  const trashItemId = await store.deleteColumn(id)
+  notifyTrashed(trashItemId, 'Coluna', () => store.loadBoard(boardId))
 }
 
 /** Only linked cards moving into a differently-mapped column need a heads-up before we touch ADO. */

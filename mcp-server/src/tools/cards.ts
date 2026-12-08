@@ -158,7 +158,7 @@ export function registerCardTools(server: McpServer) {
     'clicklocal_delete_card',
     {
       title: 'Excluir card',
-      description: 'Exclui um card. Falha se o card estiver vinculado a um work item do Azure DevOps (nesse caso, arquive em vez de excluir).',
+      description: 'Exclui um card e seus cards filhos. Falha se o card estiver vinculado a um work item do Azure DevOps (nesse caso, arquive em vez de excluir). Vai para a lixeira (restaurável por 30 dias com clicklocal_restore_trash_item). Só exclua quando o usuário pedir explicitamente.',
       inputSchema: {
         cardId: z.number().int().positive().describe('ID do card')
       }
@@ -166,8 +166,8 @@ export function registerCardTools(server: McpServer) {
     async ({ cardId }) => {
       try {
         await assertCardAllowed(cardId)
-        await apiFetch(`/cards/${cardId}`, { method: 'DELETE' })
-        return { content: [{ type: 'text', text: `Card ${cardId} excluído.` }] }
+        const { trashItemId } = await apiFetch<{ trashItemId: number }>(`/cards/${cardId}`, { method: 'DELETE' })
+        return { content: [{ type: 'text', text: `Card ${cardId} movido para a lixeira (item ${trashItemId}).` }] }
       } catch (err) {
         return toToolError(err)
       }

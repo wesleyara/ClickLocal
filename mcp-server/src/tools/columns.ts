@@ -67,7 +67,7 @@ export function registerColumnTools(server: McpServer) {
     'clicklocal_delete_column',
     {
       title: 'Excluir coluna',
-      description: 'Exclui uma coluna. Atenção: os cards da coluna também são excluídos.',
+      description: 'Exclui uma coluna. Atenção: os cards da coluna também são excluídos. Vai para a lixeira (restaurável por 30 dias com clicklocal_restore_trash_item). Só exclua quando o usuário pedir explicitamente.',
       inputSchema: {
         columnId: z.number().int().positive().describe('ID da coluna')
       }
@@ -75,8 +75,8 @@ export function registerColumnTools(server: McpServer) {
     async ({ columnId }) => {
       try {
         await assertColumnAllowed(columnId)
-        await apiFetch(`/columns/${columnId}`, { method: 'DELETE' })
-        return { content: [{ type: 'text', text: `Coluna ${columnId} excluída.` }] }
+        const { trashItemId } = await apiFetch<{ trashItemId: number }>(`/columns/${columnId}`, { method: 'DELETE' })
+        return { content: [{ type: 'text', text: `Coluna ${columnId} movida para a lixeira (item ${trashItemId}).` }] }
       } catch (err) {
         return toToolError(err)
       }

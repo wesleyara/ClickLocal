@@ -7,7 +7,7 @@ import { crc32 } from 'node:zlib'
 import { pipeline } from 'node:stream/promises'
 import { ZipArchive } from 'archiver'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BackupError, checkCompatibility, classifyEntry, resolveDbPath } from './backup'
+import { BackupError, checkCompatibility, classifyEntry, isDailyBackupDue, parseBackupName, resolveDbPath, selectAutoBackupsToDelete } from './backup'
 import { extractBackupZip } from './backupZip'
 
 /** Minimal STORE-only zip written by hand, so entry names archiver would sanitize (like `../`) can be tested. */
@@ -152,5 +152,44 @@ describe('resolveDbPath', () => {
 
   it('rejects non-sqlite urls', () => {
     expect(() => resolveDbPath('postgres://x')).toThrow(BackupError)
+  })
+})
+
+describe('automatic backup retention', () => {
+  const name = (iso: string) => `auto-${iso.replace(/[:.]/g, '-')}.zip`
+
+  it('parses only the file names the app writes', () => {
+    expect(parseBackupName(name('2026-12-08T03:00:00.000Z'))).toEqual({ kind: 'auto', createdAt: new Date('2026-12-08T03:00:00.000Z') })
+    expect(parseBackupName('pre-migrate-2026-12-08T03-00-00-000Z.db')?.kind).toBe('pre-migrate')
+    expect(parseBackupName('../clicklocal.db')).toBeNull()
+    expect(parseBackupName('auto-2026-12-08T03-00-00-000Z.zip.exe')).toBeNull()
+  })
+
+  it('is due only when there is no automatic backup from today', () => {
+    const now = new Date('2026-12-08T15:00:00.000Z')
+    expect(isDailyBackupDue([], now)).toBe(true)
+    expect(isDailyBackupDue([name('2026-12-07T23:00:00.000Z'), 'pre-restore-2026-12-08T01-00-00-000Z.zip'], now)).toBe(true)
+    expect(isDailyBackupDue([name('2026-12-08T00:30:00.000Z')], now)).toBe(false)
+  })
+
+  it('keeps the last 7 days plus the newest of 4 older weeks, and never touches other files', () => {
+    // One backup a day for 60 days, ending on Tue 2026-12-08.
+    const names = Array.from({ length: 60 }, (_, i) => name(new Date(Date.UTC(2026, 11, 8 - i, 3)).toISOString()))
+    const others = ['pre-restore-2026-01-01T00-00-00-000Z.zip', 'pre-migrate-2026-01-01T00-00-00-000Z.db']
+
+    const deleted = new Set(selectAutoBackupsToDelete([...names, ...others]))
+    const kept = names.filter(n => !deleted.has(n)).map(n => parseBackupName(n)!.createdAt.toISOString().slice(0, 10))
+
+    expect(kept).toEqual([
+      '2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02',
+      // newest backup of each of the 4 previous ISO weeks (Sundays)
+      '2026-11-29', '2026-11-22', '2026-11-15', '2026-11-08'
+    ])
+    expect(others.some(n => deleted.has(n))).toBe(false)
+  })
+
+  it('keeps only the newest backup of a day that has several', () => {
+    const deleted = selectAutoBackupsToDelete([name('2026-12-08T01:00:00.000Z'), name('2026-12-08T09:00:00.000Z')])
+    expect(deleted).toEqual([name('2026-12-08T01:00:00.000Z')])
   })
 })
