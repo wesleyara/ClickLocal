@@ -583,7 +583,7 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
             <td class="px-3 py-1.5 border-b border-default">
               <UDropdownMenu :items="statusItems(card)">
                 <button
-                  class="inline-flex items-center gap-1.5 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80"
+                  class="inline-flex whitespace-nowrap items-center gap-1.5 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80"
                   :style="{ backgroundColor: `${columnById.get(card.columnId)?.color ?? '#888888'}26`, color: columnById.get(card.columnId)?.color }"
                 >
                   <span
@@ -597,7 +597,7 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
             <td class="px-3 py-1.5 border-b border-default">
               <UDropdownMenu :items="priorityItems(card)">
                 <button
-                  class="inline-flex items-center gap-1 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80"
+                  class="inline-flex whitespace-nowrap items-center gap-1 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80"
                   :class="card.priority ? '' : 'text-muted'"
                   :style="card.priority ? { background: `${CARD_PRIORITY_COLORS[card.priority]}1a`, color: CARD_PRIORITY_COLORS[card.priority] } : undefined"
                 >
@@ -616,7 +616,7 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
               >
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-elevated"
+                  class="inline-flex whitespace-nowrap items-center gap-1 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-elevated"
                   :class="dueStatus(card.dueDate, columnById.get(card.columnId)?.category === 'done') ? DUE_STATUS_CLASSES[dueStatus(card.dueDate, columnById.get(card.columnId)?.category === 'done')!] : card.dueDate ? '' : 'text-muted'"
                   :aria-label="`Prazo de #${card.id}`"
                 >
@@ -692,7 +692,7 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
                 <UDropdownMenu :items="newColumnItems">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80 shrink-0"
+                    class="inline-flex whitespace-nowrap items-center gap-1.5 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80 shrink-0"
                     :style="{ backgroundColor: `${newColumn?.color ?? '#888888'}26`, color: newColumn?.color }"
                     aria-label="Coluna do novo card"
                   >

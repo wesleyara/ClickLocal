@@ -197,6 +197,8 @@ model TimeEntry {
   source      String
   note        String?
   adoPushedAt DateTime? @map("ado_pushed_at")
+  /// Who logged it: null for the user in the web UI, otherwise the agent from the X-ClickLocal-Actor header.
+  actor       String?
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 

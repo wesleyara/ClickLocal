@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import type { DbClient } from '../utils/db'
 import { db } from '../utils/db'
+import { currentActor } from '../utils/actor'
 
 export const timeEntryRepository = {
   findByCardId(cardId: number) {
@@ -28,7 +29,7 @@ export const timeEntryRepository = {
   },
 
   create(data: Prisma.TimeEntryCreateInput, client: DbClient = db) {
-    return client.timeEntry.create({ data })
+    return client.timeEntry.create({ data: { actor: currentActor(), ...data } })
   },
 
   update(id: number, data: Prisma.TimeEntryUpdateInput, client: DbClient = db) {

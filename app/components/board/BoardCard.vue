@@ -128,7 +128,7 @@ const cardDueStatus = computed(() => {
     </div>
     <div
       v-if="card.dueDate || card.subtaskCount > 0 || card.childCount > 0 || card.runningTimerStartedAt || card.childRunningTimerStartedAt"
-      class="flex items-center justify-between text-[11.5px] text-muted"
+      class="flex items-center justify-between flex-wrap gap-x-2 gap-y-1 text-[11.5px] text-muted"
     >
       <span
         v-if="card.subtaskCount > 0"
@@ -183,7 +183,7 @@ const cardDueStatus = computed(() => {
       />
       <span
         v-if="card.dueDate"
-        class="flex items-center gap-1.5 rounded-md"
+        class="flex items-center gap-1.5 rounded-md whitespace-nowrap shrink-0"
         :class="cardDueStatus ? `${DUE_STATUS_CLASSES[cardDueStatus]} px-1.5 py-0.5` : ''"
         :title="cardDueStatus ? DUE_STATUS_LABELS[cardDueStatus] : 'Prazo'"
       >
