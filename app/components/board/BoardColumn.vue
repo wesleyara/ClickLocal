@@ -237,6 +237,7 @@ defineExpose({
         :data-column-id="column.id"
         :group="{ name: 'cards', pull: true, put: true }"
         class="flex flex-col gap-2.5 min-h-[6px] flex-1 overflow-y-auto -me-1 pe-1"
+        :class="cards.length === 0 ? 'empty-column' : ''"
         ghost-class="opacity-40"
         :delay="250"
         :delay-on-touch-only="true"
@@ -290,3 +291,19 @@ defineExpose({
     </button>
   </div>
 </template>
+
+<style scoped>
+/* An empty column still reads as a drop target: a dashed slot with a hint, gone on the first card. */
+.empty-column {
+  min-height: 5rem;
+  border: 1px dashed var(--ui-border-accented);
+  border-radius: 0.6rem;
+  background: color-mix(in oklab, var(--ui-bg) 40%, transparent);
+}
+.empty-column::after {
+  content: 'Arraste um card para cá';
+  margin: auto;
+  font-size: 12px;
+  color: var(--ui-text-dimmed);
+}
+</style>

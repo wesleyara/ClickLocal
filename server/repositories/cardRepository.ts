@@ -34,6 +34,7 @@ export const cardRepository = {
             column: { select: { name: true, color: true } },
             tags: { include: { tag: true } },
             subtasks: { select: { completed: true } },
+            timeEntries: { where: { endedAt: null }, select: { startedAt: true } },
             _count: { select: { children: { where: { archived: false } } } }
           }
         }

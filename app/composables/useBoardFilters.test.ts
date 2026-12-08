@@ -23,6 +23,7 @@ function card(overrides: Partial<BoardCard>): BoardCard {
     tags: [],
     hasRunningTimer: false,
     runningTimerStartedAt: null,
+    childRunningTimerStartedAt: null,
     ado: null,
     ...overrides
   }

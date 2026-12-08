@@ -44,6 +44,9 @@ export interface CardChildSummary {
   subtaskCount: number
   subtaskDoneCount: number
   childCount: number
+  runningTimerStartedAt: string | null
+  /** Earliest timer running below this child (any depth), or null. */
+  childRunningTimerStartedAt: string | null
 }
 
 export interface CardAdoSummary {
@@ -279,6 +282,8 @@ export function useCard(id: Ref<number | null>) {
       description: null,
       dueDate: null,
       archived: false,
+      runningTimerStartedAt: null,
+      childRunningTimerStartedAt: null,
       // a new child starts in its parent's column
       columnId: card.value.columnId,
       columnName: useBoardStore().columns.find(c => c.id === card.value!.columnId)?.name ?? '',

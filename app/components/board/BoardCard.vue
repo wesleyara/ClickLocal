@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useClipboard } from '@vueuse/core'
 import type { BoardCard } from '~/composables/useBoardStore'
 import type { CardChildSummary } from '~/composables/useCard'
 import { CARD_PRIORITY_COLORS, CARD_PRIORITY_LABELS } from '#shared/utils/workflow'
@@ -9,54 +10,41 @@ const emit = defineEmits<{ delete: [id: number], open: [id: number] }>()
 const boardStore = useBoardStore()
 const highlight = computed(() => boardStore.highlights[props.card.id])
 
+const toast = useToast()
+const { copy } = useClipboard()
+function copyId() {
+  copy(String(props.card.id))
+  toast.add({ title: `#${props.card.id} copiado`, color: 'neutral', duration: 1500 })
+}
+
 const expanded = ref(false)
 const children = ref<CardChildSummary[] | null>(null)
 const loadingChildren = ref(false)
 
-async function toggleExpanded() {
-  expanded.value = !expanded.value
-  if (expanded.value && children.value === null) {
-    loadingChildren.value = true
-    try {
-      const detail = await $fetch<{ children: CardChildSummary[] }>(`/api/cards/${props.card.id}`)
-      children.value = detail.children
-    } finally {
-      loadingChildren.value = false
-    }
+async function loadChildren() {
+  loadingChildren.value = children.value === null
+  try {
+    const detail = await $fetch<{ children: CardChildSummary[] }>(`/api/cards/${props.card.id}`)
+    children.value = detail.children
+  } finally {
+    loadingChildren.value = false
   }
 }
 
-const now = ref(Date.now())
-let tickInterval: ReturnType<typeof setInterval> | undefined
+async function toggleExpanded() {
+  expanded.value = !expanded.value
+  if (expanded.value && children.value === null) await loadChildren()
+}
 
-watchEffect(() => {
-  if (!import.meta.client) return
-  if (props.card.hasRunningTimer && props.card.runningTimerStartedAt) {
-    if (!tickInterval) {
-      now.value = Date.now()
-      tickInterval = setInterval(() => {
-        now.value = Date.now()
-      }, 1000)
-    }
-  } else if (tickInterval) {
-    clearInterval(tickInterval)
-    tickInterval = undefined
-  }
+// The open child list shows each child's timer: refresh it when a timer below starts or stops.
+watch(() => props.card.childRunningTimerStartedAt, () => {
+  if (expanded.value) loadChildren()
+  else children.value = null
 })
-onUnmounted(() => clearInterval(tickInterval))
 
 const cardDueStatus = computed(() => {
   const category = boardStore.columns.find(c => c.id === props.card.columnId)?.category
   return dueStatus(props.card.dueDate, category === 'done')
-})
-
-const runningElapsed = computed(() => {
-  if (!props.card.runningTimerStartedAt) return null
-  const totalSeconds = Math.max(0, Math.floor((now.value - new Date(props.card.runningTimerStartedAt).getTime()) / 1000))
-  const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0')
-  const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0')
-  const s = String(totalSeconds % 60).padStart(2, '0')
-  return `${h}:${m}:${s}`
 })
 </script>
 
@@ -80,17 +68,25 @@ const runningElapsed = computed(() => {
         {{ card.ado.project }}
       </span>
     </div>
-    <div class="flex items-start justify-between gap-2">
+    <div class="flex items-start gap-2">
       <p class="text-[13.5px] font-semibold leading-snug">
         {{ card.title }}
       </p>
+      <button
+        type="button"
+        class="ms-auto shrink-0 font-mono text-[11px] leading-[1.6] text-dimmed hover:text-default cursor-pointer"
+        :title="`Copiar o id #${card.id}`"
+        @click.stop="copyId"
+      >
+        #{{ card.id }}
+      </button>
       <UButton
         v-if="!card.ado"
         icon="i-lucide-x"
         size="xs"
         color="neutral"
         variant="ghost"
-        class="opacity-0 group-hover:opacity-100 shrink-0 -me-1 -mt-1"
+        class="hidden group-hover:inline-flex shrink-0 -me-1 -mt-1 -ms-1.5"
         @click.stop="emit('delete', card.id)"
       />
     </div>
@@ -131,7 +127,7 @@ const runningElapsed = computed(() => {
       </span>
     </div>
     <div
-      v-if="card.dueDate || card.subtaskCount > 0 || card.childCount > 0 || card.hasRunningTimer"
+      v-if="card.dueDate || card.subtaskCount > 0 || card.childCount > 0 || card.runningTimerStartedAt || card.childRunningTimerStartedAt"
       class="flex items-center justify-between text-[11.5px] text-muted"
     >
       <span
@@ -176,16 +172,15 @@ const runningElapsed = computed(() => {
           />{{ g.count }}
         </span>
       </span>
-      <span
-        v-if="card.hasRunningTimer"
-        class="flex items-center gap-1 text-primary font-semibold font-mono"
-      >
-        <UIcon
-          name="i-lucide-clock"
-          class="size-3 animate-pulse"
-        />
-        {{ runningElapsed }}
-      </span>
+      <RunningTimer
+        v-if="card.runningTimerStartedAt"
+        :started-at="card.runningTimerStartedAt"
+      />
+      <RunningTimer
+        v-else-if="card.childRunningTimerStartedAt"
+        :started-at="card.childRunningTimerStartedAt"
+        from-child
+      />
       <span
         v-if="card.dueDate"
         class="flex items-center gap-1.5 rounded-md"
@@ -234,6 +229,12 @@ const runningElapsed = computed(() => {
             v-if="child.subtaskCount > 0"
             class="text-[10.5px] text-muted shrink-0"
           >{{ child.subtaskDoneCount }}/{{ child.subtaskCount }}</span>
+          <RunningTimer
+            v-if="child.runningTimerStartedAt || child.childRunningTimerStartedAt"
+            :started-at="(child.runningTimerStartedAt || child.childRunningTimerStartedAt)!"
+            :from-child="!child.runningTimerStartedAt"
+            class="text-[10.5px] shrink-0"
+          />
         </button>
       </template>
     </div>

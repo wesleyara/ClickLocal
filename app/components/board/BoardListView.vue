@@ -88,9 +88,81 @@ function toListCard(hit: SearchHit): BoardCard {
     tags: hit.tags,
     hasRunningTimer: false,
     runningTimerStartedAt: null,
+    childRunningTimerStartedAt: null,
     ado: null
   }
 }
+
+// --- timers: top-level cards carry theirs (own or from a child); child rows get it from the running entry
+const runningEntry = ref<{ cardId: number, startedAt: string } | null>(null)
+
+async function loadRunning() {
+  try {
+    runningEntry.value = await $fetch<{ cardId: number, startedAt: string } | null>('/api/time-entries/running')
+  } catch {
+    runningEntry.value = null
+  }
+}
+
+/** The timer a row shows: its own, or (top-level cards) one running on a child. */
+function rowTimer(card: BoardCard): { startedAt: string, fromChild: boolean } | null {
+  if (card.runningTimerStartedAt) return { startedAt: card.runningTimerStartedAt, fromChild: false }
+  if (runningEntry.value?.cardId === card.id) return { startedAt: runningEntry.value.startedAt, fromChild: false }
+  if (card.childRunningTimerStartedAt) return { startedAt: card.childRunningTimerStartedAt, fromChild: true }
+  return null
+}
+
+// the board patches parents when a timer starts or stops (here or over SSE): follow it for child rows
+watch(
+  () => store.columns.flatMap(c => c.cards).map(c => `${c.id}:${c.runningTimerStartedAt}:${c.childRunningTimerStartedAt}`).join('|'),
+  loadRunning
+)
+onMounted(loadRunning)
+
+// --- new card from the list
+const creating = ref(false)
+const newTitle = ref('')
+const newColumnId = ref<number | null>(null)
+const savingNew = ref(false)
+const newTitleInput = useTemplateRef<{ inputRef?: HTMLInputElement }>('newTitleInput')
+
+const defaultColumnId = computed(() => (store.columns.find(c => c.category === 'todo') ?? store.columns[0])?.id ?? null)
+const newColumn = computed(() => columnById.value.get(newColumnId.value ?? defaultColumnId.value ?? -1))
+const newColumnItems = computed(() => store.columns.map(column => ({
+  label: column.name,
+  type: 'checkbox' as const,
+  checked: newColumn.value?.id === column.id,
+  onSelect: () => { newColumnId.value = column.id }
+})))
+
+function startCreating() {
+  creating.value = true
+  nextTick(() => newTitleInput.value?.inputRef?.focus())
+}
+
+function cancelCreating() {
+  creating.value = false
+  newTitle.value = ''
+}
+
+async function submitNew() {
+  const title = newTitle.value.trim()
+  const columnId = newColumn.value?.id
+  if (!title || !columnId || savingNew.value) return
+  savingNew.value = true
+  try {
+    await store.createCard(columnId, title)
+    newTitle.value = ''
+    // stays open for the next one; Esc closes
+    nextTick(() => newTitleInput.value?.inputRef?.focus())
+  } catch {
+    toast.add({ title: 'Falha ao criar o card', color: 'error' })
+  } finally {
+    savingNew.value = false
+  }
+}
+
+defineExpose({ startCreating })
 
 /**
  * Every child card of the board in a few paged requests (the search endpoint caps at 200 per page),
@@ -134,7 +206,10 @@ function toggleExpandAll() {
 }
 
 const remoteTick = useRemoteChangeTick()
-watch(remoteTick, loadChildren)
+watch(remoteTick, () => {
+  loadChildren()
+  loadRunning()
+})
 
 const listing = computed(() => {
   const rows: BoardCard[] = []
@@ -425,6 +500,9 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
                 />
               </button>
             </th>
+            <th class="px-3 py-2 border-b border-default text-left text-[11px] font-extrabold uppercase tracking-wide text-muted w-28">
+              Timer
+            </th>
             <th class="px-3 py-2 border-b border-default text-left text-[11px] font-extrabold uppercase tracking-wide text-muted min-w-48">
               Tags
             </th>
@@ -550,6 +628,17 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
                 </button>
               </DatePicker>
             </td>
+            <td class="px-3 py-1.5 border-b border-default text-[12px]">
+              <RunningTimer
+                v-if="rowTimer(card)"
+                :started-at="rowTimer(card)!.startedAt"
+                :from-child="rowTimer(card)!.fromChild"
+              />
+              <span
+                v-else
+                class="text-muted"
+              >—</span>
+            </td>
             <td class="px-3 py-1.5 border-b border-default">
               <UDropdownMenu
                 :items="tagItems(card)"
@@ -572,14 +661,80 @@ const sortHeaders: { key: SortKey, label: string, class: string }[] = [
           </tr>
           <tr v-if="!rows.length">
             <td
-              colspan="7"
+              colspan="8"
               class="px-3 py-10 text-center text-muted"
             >
               Nenhum card corresponde aos filtros.
             </td>
           </tr>
+          <tr v-if="creating">
+            <td class="px-3 py-1.5" />
+            <td class="px-3 py-1.5 font-mono text-[11.5px] text-dimmed">
+              novo
+            </td>
+            <td
+              colspan="2"
+              class="px-3 py-1.5"
+            >
+              <form
+                class="flex items-center gap-2"
+                @submit.prevent="submitNew"
+              >
+                <UInput
+                  ref="newTitleInput"
+                  v-model="newTitle"
+                  placeholder="Título do card"
+                  size="sm"
+                  class="flex-1"
+                  :disabled="savingNew"
+                  @keydown.esc="cancelCreating"
+                />
+                <UDropdownMenu :items="newColumnItems">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 text-[11.5px] font-bold rounded-md px-1.5 py-0.5 hover:opacity-80 shrink-0"
+                    :style="{ backgroundColor: `${newColumn?.color ?? '#888888'}26`, color: newColumn?.color }"
+                    aria-label="Coluna do novo card"
+                  >
+                    <span
+                      class="size-1.5 rounded-full"
+                      :style="{ backgroundColor: newColumn?.color }"
+                    />
+                    {{ newColumn?.name }}
+                  </button>
+                </UDropdownMenu>
+                <UButton
+                  type="submit"
+                  label="Criar"
+                  size="xs"
+                  :loading="savingNew"
+                  :disabled="!newTitle.trim()"
+                />
+                <UButton
+                  icon="i-lucide-x"
+                  size="xs"
+                  color="neutral"
+                  variant="ghost"
+                  aria-label="Cancelar"
+                  @click="cancelCreating"
+                />
+              </form>
+            </td>
+            <td colspan="4" />
+          </tr>
         </tbody>
       </table>
+      <div>
+        <UButton
+          v-if="!creating && store.columns.length"
+          label="Novo card"
+          icon="i-lucide-plus"
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          @click="startCreating"
+        />
+      </div>
     </div>
   </div>
 </template>

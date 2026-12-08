@@ -51,6 +51,12 @@ function submit() {
             v-if="child.subtaskCount > 0"
             class="text-[11px] text-muted shrink-0"
           >{{ child.subtaskDoneCount }}/{{ child.subtaskCount }}</span>
+          <RunningTimer
+            v-if="child.runningTimerStartedAt || child.childRunningTimerStartedAt"
+            :started-at="(child.runningTimerStartedAt || child.childRunningTimerStartedAt)!"
+            :from-child="!child.runningTimerStartedAt"
+            class="text-[11px] shrink-0"
+          />
         </button>
         <StatusPicker
           :column-id="child.columnId"

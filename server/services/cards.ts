@@ -7,6 +7,7 @@ import { timeEntryRepository } from '../repositories/timeEntryRepository'
 import { descendantIds } from '../utils/cardTree'
 import { pushStateForMoves } from './azureDevOps/state'
 import { trashCard } from './trash'
+import { runningTimersBelow } from './runningTimers'
 import { blockedMoveWarnings, listDependencies } from './dependencies'
 import { logActivity } from '../utils/activity'
 import { db } from '../utils/db'
@@ -25,6 +26,7 @@ export async function getCard(id: number) {
   const subtaskEntries = subtaskIds.length ? await timeEntryRepository.findByCardIds(subtaskIds) : []
 
   const column = await columnRepository.findById(rest.columnId)
+  const timersBelow = children.length ? await runningTimersBelow() : new Map<number, Date>()
 
   return {
     ...rest,
@@ -37,8 +39,10 @@ export async function getCard(id: number) {
     },
     ado: adoWithType,
     tags: tags.map(t => t.tag),
-    children: children.map(({ tags: childTags, subtasks, _count, column, ...child }) => ({
+    children: children.map(({ tags: childTags, subtasks, timeEntries, _count, column, ...child }) => ({
       ...child,
+      runningTimerStartedAt: timeEntries[0]?.startedAt ?? null,
+      childRunningTimerStartedAt: timersBelow.get(child.id) ?? null,
       columnName: column.name,
       columnColor: column.color,
       tags: childTags.map(t => t.tag),

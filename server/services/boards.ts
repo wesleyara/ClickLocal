@@ -4,6 +4,7 @@ import { nextPosition } from '../utils/position'
 import { resolveTemplate, templateToBoardCreateData } from './boardTemplates'
 import { trashBoard } from './trash'
 import { openBlockersByCard } from './dependencies'
+import { runningTimersBelow } from './runningTimers'
 
 export async function listBoards() {
   const boards = await boardRepository.findMany()
@@ -65,7 +66,8 @@ type CardWithBoardIncludes = NonNullable<Awaited<ReturnType<typeof boardReposito
 function toBoardCard(
   { subtasks, tags, timeEntries, children, ado, ...card }: CardWithBoardIncludes,
   columnById: Map<number, ColumnRef>,
-  blockers: Map<number, number[]>
+  blockers: Map<number, number[]>,
+  timersBelow: Map<number, Date>
 ) {
   return {
     ...card,
@@ -79,6 +81,8 @@ function toBoardCard(
     blockedBy: blockers.get(card.id) ?? [],
     hasRunningTimer: timeEntries.length > 0,
     runningTimerStartedAt: timeEntries[0]?.startedAt ?? null,
+    /** A timer running on a subtask (any depth): the card shows it too. */
+    childRunningTimerStartedAt: timersBelow.get(card.id) ?? null,
     ado
   }
 }
@@ -88,14 +92,17 @@ export async function getBoardFull(id: number) {
   if (!board) return null
 
   const { columns, ...rest } = board
-  const blockers = await openBlockersByCard(columns.flatMap(c => c.cards.map(card => card.id)))
+  const [blockers, timersBelow] = await Promise.all([
+    openBlockersByCard(columns.flatMap(c => c.cards.map(card => card.id))),
+    runningTimersBelow()
+  ])
   const columnById = new Map(columns.map(c => [c.id, c]))
   return {
     board: rest,
     columns: columns.map(({ adoStateCategory, ...column }) => ({
       ...column,
       adoStateCategory,
-      cards: column.cards.map(card => toBoardCard(card, columnById, blockers))
+      cards: column.cards.map(card => toBoardCard(card, columnById, blockers, timersBelow))
     }))
   }
 }
@@ -128,10 +135,10 @@ export async function getBoardCardSummaries(boardId: number, ids: number[]) {
   ])
   for (const id of roots) if (!cards.some(c => c.id === id)) removed.add(id)
 
-  const blockers = await openBlockersByCard(cards.map(c => c.id))
+  const [blockers, timersBelow] = await Promise.all([openBlockersByCard(cards.map(c => c.id)), runningTimersBelow()])
   const columnById = new Map(columns.map(c => [c.id, c]))
   return {
-    cards: cards.map(card => toBoardCard(card, columnById, blockers)),
+    cards: cards.map(card => toBoardCard(card, columnById, blockers, timersBelow)),
     removed: [...removed]
   }
 }

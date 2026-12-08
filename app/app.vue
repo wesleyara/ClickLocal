@@ -10,6 +10,14 @@ useHead({
 
 const route = useRoute()
 
+// Away from a board (reports, settings, docs, a card page) the header offers a way back to it.
+const lastBoard = useLastBoard()
+const backToBoard = computed(() => {
+  const board = lastBoard.value
+  if (!board || route.path === `/boards/${board.id}`) return null
+  return board
+})
+
 const settingsItems = [[
   { label: 'Geral', icon: 'i-lucide-settings-2', to: '/settings/geral' },
   { label: 'Azure DevOps', icon: 'i-lucide-plug-zap', to: '/settings/azure-devops' },
@@ -51,6 +59,22 @@ useSeoMeta({
       </template>
 
       <template #right>
+        <UTooltip
+          v-if="backToBoard"
+          :text="`Voltar para ${backToBoard.name}`"
+        >
+          <UButton
+            :to="backToBoard.path"
+            icon="i-lucide-arrow-left"
+            color="primary"
+            variant="soft"
+            size="sm"
+            class="whitespace-nowrap max-w-56"
+            :aria-label="`Voltar para o board ${backToBoard.name}`"
+          >
+            <span class="hidden md:inline truncate">{{ backToBoard.name }}</span>
+          </UButton>
+        </UTooltip>
         <BoardSwitcher />
         <UButton
           to="/reports"

@@ -1,10 +1,11 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 /* Self-hosted (npm) so the app keeps working offline, like Recursive for the diagrams. */
+@import "@fontsource-variable/geist";
 @import "@fontsource-variable/jetbrains-mono";
 
 @theme static {
-  --font-sans: 'Manrope', sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* Tailwind's preflight also points code/kbd/pre/samp at --font-mono, so this covers them too. */
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }

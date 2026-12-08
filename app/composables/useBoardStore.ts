@@ -42,6 +42,8 @@ export interface BoardCard {
   tags: BoardTag[]
   hasRunningTimer: boolean
   runningTimerStartedAt: string | null
+  /** Earliest timer running on a subtask (any depth), or null. */
+  childRunningTimerStartedAt: string | null
   ado: AdoWorkItemSummary | null
 }
 
@@ -129,6 +131,11 @@ export const useBoardStore = defineStore('board', {
     /** Refetch only the given cards (and their top-level parents) and patch them in place. */
     async patchCards(ids: number[], options: { highlight?: boolean } = {}) {
       if (!this.board || ids.length === 0) return
+      // Only one timer runs at a time: starting one may have stopped a timer shown on another card.
+      const withTimer = this.columns.flatMap(c => c.cards)
+        .filter(c => c.hasRunningTimer || c.childRunningTimerStartedAt)
+        .map(c => c.id)
+      ids = [...new Set([...ids, ...withTimer])]
       const result = await $fetch<{ cards: BoardCard[], removed: number[] }>(`/api/boards/${this.board.id}/cards`, {
         query: { ids: ids.join(',') }
       })
@@ -196,12 +203,13 @@ export const useBoardStore = defineStore('board', {
     },
 
     async createCard(columnId: number, title: string) {
-      const card = await $fetch<Omit<BoardCard, 'subtaskCount' | 'subtaskDoneCount' | 'childCount' | 'childrenByColumn' | 'tags' | 'blockedBy' | 'hasRunningTimer' | 'runningTimerStartedAt' | 'ado'>>('/api/cards', {
+      const card = await $fetch<Omit<BoardCard, 'subtaskCount' | 'subtaskDoneCount' | 'childCount' | 'childrenByColumn' | 'tags' | 'blockedBy' | 'hasRunningTimer' | 'runningTimerStartedAt' | 'childRunningTimerStartedAt' | 'ado'>>('/api/cards', {
         method: 'POST',
         body: { columnId, title }
       })
       const column = this.columns.find(c => c.id === columnId)
-      if (column) column.cards.push({ ...card, subtaskCount: 0, subtaskDoneCount: 0, childCount: 0, childrenByColumn: [], tags: [], blockedBy: [], hasRunningTimer: false, runningTimerStartedAt: null, ado: null })
+      if (column) column.cards.push({ ...card, subtaskCount: 0, subtaskDoneCount: 0, childCount: 0, childrenByColumn: [], tags: [], blockedBy: [], hasRunningTimer: false, runningTimerStartedAt: null, childRunningTimerStartedAt: null, ado: null })
+      return card
     },
 
     async syncAdo() {

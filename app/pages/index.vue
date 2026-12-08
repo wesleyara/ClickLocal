@@ -31,12 +31,14 @@ async function handleDelete(board: { id: number, name: string }) {
       <CreateBoardDialog @created="refresh" />
     </div>
 
-    <div
+    <UEmpty
       v-if="!pending && boards.length === 0"
-      class="border border-dashed border-default rounded-2xl py-16 text-center text-muted mt-8"
-    >
-      Nenhum board ainda. Crie o primeiro para começar.
-    </div>
+      icon="i-lucide-square-kanban"
+      title="Nenhum board ainda"
+      description="Crie o primeiro para começar. Tudo fica salvo localmente, sem nuvem."
+      variant="outline"
+      class="mt-8 py-12"
+    />
 
     <div
       v-else

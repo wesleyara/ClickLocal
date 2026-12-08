@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .bg { fill: #7c3aed }
+    .col { fill: #fff }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #a78bfa }
+      .col { fill: #1c1917 }
+    }
+  </style>
+  <rect class="bg" width="32" height="32" rx="8"/>
+  <rect class="col" x="6.5" y="7" width="5" height="18" rx="1.6"/>
+  <rect class="col" x="13.5" y="7" width="5" height="12" rx="1.6"/>
+  <rect class="col" x="20.5" y="7" width="5" height="7" rx="1.6"/>
+</svg>

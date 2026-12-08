@@ -227,12 +227,31 @@ function setView(value: BoardView) {
   router.replace({ query: value === 'kanban' ? rest : { ...rest, view: value } })
 }
 
+// Remember this board (with its view and filters) for the header's "back to board" button.
+const lastBoard = useLastBoard()
+watch(
+  () => [store.board?.name, route.query] as const,
+  ([name, query]) => {
+    if (!name) return
+    const { card: _card, ...rest } = query
+    const path = router.resolve({ path: `/boards/${boardId}`, query: rest }).fullPath
+    const current = lastBoard.value
+    if (current?.id === boardId && current.name === name && current.path === path) return
+    lastBoard.value = { id: boardId, name, path }
+  },
+  { immediate: true }
+)
+
 const filterBar = useTemplateRef('filterBar')
 const columnRefs = useTemplateRef('columnRefs')
+const listView = useTemplateRef('listView')
 
 defineShortcuts({
   '/': () => filterBar.value?.focusSearch(),
-  'n': () => { if (view.value === 'kanban') columnRefs.value?.[0]?.startAddingCard() }
+  'n': () => {
+    if (view.value === 'kanban') columnRefs.value?.[0]?.startAddingCard()
+    else if (view.value === 'list') listView.value?.startCreating()
+  }
 })
 </script>
 
@@ -357,6 +376,7 @@ defineShortcuts({
 
     <BoardListView
       v-if="view === 'list'"
+      ref="listView"
       :filter="matchesFilter"
       :tags="boardTags"
       @open="openCard"
