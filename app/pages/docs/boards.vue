@@ -63,21 +63,9 @@
     <h3>Arquivar</h3>
     <p>Cards podem ser <strong>arquivados</strong> em vez de excluídos. O diálogo de cards arquivados permite consultar e desarquivar.</p>
 
-    <h2>Busca e filtros</h2>
-    <p>No board, o filtro é feito no navegador, por texto, prioridade, tags e "só bloqueados".</p>
-
-    <h2>Atalhos</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Tecla</th><th>Ação</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><UKbd value="/" /></td><td>Foca o campo de busca</td></tr>
-          <tr><td><UKbd value="N" /></td><td>Adiciona um card na primeira coluna</td></tr>
-          <tr><td><UKbd value="Enter" /> / <UKbd value="Esc" /></td><td>Confirma ou cancela a edição de nomes</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>
+      Veja também <NuxtLink to="/docs/views">Views, filtros e busca</NuxtLink>,
+      a <NuxtLink to="/docs/backup#lixeira">lixeira</NuxtLink> e os <NuxtLink to="/docs/atalhos">atalhos de teclado</NuxtLink>.
+    </p>
   </div>
 </template>

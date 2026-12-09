@@ -23,7 +23,7 @@ const logTime = `{
     <h1>Referência das tools</h1>
     <p>
       Todas as tools têm o prefixo <code>clicklocal_</code> e devolvem JSON como texto. IDs são inteiros positivos. Os
-      parâmetros com <code>?</code> são opcionais.
+      parâmetros com <code>?</code> são opcionais. Esta lista ({{ mcpToolCount }} tools) é gerada a partir dos schemas do servidor MCP.
     </p>
 
     <template

@@ -134,5 +134,6 @@ useSeoMeta({
     </UMain>
 
     <ConfirmDialog />
+    <ShortcutsDialog />
   </UApp>
 </template>

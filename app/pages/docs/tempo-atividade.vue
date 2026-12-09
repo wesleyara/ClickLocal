@@ -24,5 +24,11 @@
       Cada card mantém um <strong>feed de atividade</strong> com o histórico de mudanças: movimentações entre colunas, edições,
       arquivamento, tags, e também as escritas feitas no Azure DevOps.
     </p>
+
+    <h2>Autoria</h2>
+    <p>
+      Comentários, atividades e horas feitos por um agente via MCP levam o nome do agente. Isso alimenta a aba
+      <NuxtLink to="/docs/metricas">Você e agentes</NuxtLink> dos relatórios.
+    </p>
   </div>
 </template>

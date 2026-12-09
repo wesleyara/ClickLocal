@@ -13,11 +13,21 @@ npm run dev`
       Os dados ficam em um arquivo SQLite na sua máquina.
     </p>
 
-    <h2>O que você encontra aqui</h2>
-    <ul>
-      <li><NuxtLink to="/docs/boards">Uso</NuxtLink>: boards, colunas e cards, editor Markdown com diagramas, controle de tempo e a integração com o Azure DevOps e o backup/restauração dos dados.</li>
-      <li><NuxtLink to="/docs/mcp">Integração MCP</NuxtLink>: como deixar agentes de IA (Claude Code, Claude Desktop e outros clientes MCP) consultarem e gerenciarem seu backlog.</li>
-    </ul>
+    <h2>Índice</h2>
+    <template
+      v-for="group in docsNav.slice(1)"
+      :key="group.title"
+    >
+      <h3>{{ group.title }}</h3>
+      <ul>
+        <li
+          v-for="item in group.items"
+          :key="item.to"
+        >
+          <NuxtLink :to="item.to">{{ item.label }}</NuxtLink>: {{ item.summary }}
+        </li>
+      </ul>
+    </template>
 
     <h2>Primeiros passos</h2>
     <h3>Com npm</h3>
@@ -52,7 +62,9 @@ npm run dev`
           <tr><td>Atividade</td><td>Comentários em Markdown e histórico de mudanças</td></tr>
           <tr><td>Azure DevOps</td><td>Sincroniza seus work items e envia estado, horas e comentários</td></tr>
           <tr><td>Backup</td><td>Baixa um .zip com banco e anexos e restaura a partir dele</td></tr>
-          <tr><td>MCP</td><td>23 tools para agentes de IA gerenciarem o backlog</td></tr>
+          <tr><td>Views</td><td>Kanban, lista e calendário, filtros e busca global</td></tr>
+          <tr><td>Métricas</td><td>Horas, lead e cycle time, throughput, CFD e dashboard na home</td></tr>
+          <tr><td>MCP</td><td>{{ mcpToolCount }} tools para agentes de IA gerenciarem o backlog</td></tr>
         </tbody>
       </table>
     </div>

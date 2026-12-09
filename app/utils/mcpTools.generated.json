@@ -1,0 +1,317 @@
+[
+  {
+    "title": "Boards",
+    "tools": [
+      {
+        "name": "clicklocal_list_boards",
+        "params": "nenhum",
+        "description": "Lista todos os boards do ClickLocal (exceto o board gerenciado pela integração com Azure DevOps, que não é acessível via MCP)."
+      },
+      {
+        "name": "clicklocal_get_board",
+        "params": "boardId, cardMode?, fields?, cardsPerColumn?",
+        "description": "Retorna um board com suas colunas (id, nome, categoria todo/doing/done, limite WIP, total de cards) e, conforme cardMode, os cards não arquivados: \"columns\" só colunas (ideal para achar IDs de coluna), \"summary\" (padrão) cards resumidos, \"full\" tudo."
+      },
+      {
+        "name": "clicklocal_list_board_tags",
+        "params": "boardId",
+        "description": "Lista as tags disponíveis em um board."
+      },
+      {
+        "name": "clicklocal_create_board_tag",
+        "params": "boardId, name, color",
+        "description": "Cria uma nova tag em um board."
+      },
+      {
+        "name": "clicklocal_list_archived_cards",
+        "params": "boardId",
+        "description": "Lista os cards arquivados de um board."
+      },
+      {
+        "name": "clicklocal_create_board",
+        "params": "name, description?, templateId?",
+        "description": "Cria um novo board, opcionalmente a partir de um template (veja clicklocal_list_board_templates)."
+      },
+      {
+        "name": "clicklocal_update_board",
+        "params": "boardId, name?, description?",
+        "description": "Renomeia um board e/ou altera sua descrição."
+      },
+      {
+        "name": "clicklocal_delete_board",
+        "params": "boardId",
+        "description": "Exclui um board com todas as suas colunas e cards (vai para a lixeira, restaurável por 30 dias com clicklocal_restore_trash_item). NUNCA use sem um pedido explícito do usuário para excluir este board."
+      },
+      {
+        "name": "clicklocal_update_board_tag",
+        "params": "boardId, tagId, name?, color?",
+        "description": "Renomeia e/ou altera a cor de uma tag."
+      },
+      {
+        "name": "clicklocal_delete_board_tag",
+        "params": "boardId, tagId",
+        "description": "Exclui uma tag do board (ela é removida de todos os cards)."
+      }
+    ]
+  },
+  {
+    "title": "Colunas",
+    "tools": [
+      {
+        "name": "clicklocal_create_column",
+        "params": "boardId, name",
+        "description": "Cria uma nova coluna no fim de um board."
+      },
+      {
+        "name": "clicklocal_update_column",
+        "params": "columnId, name?, color?, category?, wipLimit?",
+        "description": "Renomeia, muda a cor, a categoria (todo/doing/done: base de bloqueio, próxima task e métricas) ou o limite WIP de uma coluna."
+      },
+      {
+        "name": "clicklocal_delete_column",
+        "params": "columnId",
+        "description": "Exclui uma coluna e TODOS os seus cards (vai para a lixeira, restaurável por 30 dias com clicklocal_restore_trash_item). NUNCA use sem um pedido explícito do usuário para excluir esta coluna."
+      },
+      {
+        "name": "clicklocal_reorder_columns",
+        "params": "boardId, orderedColumnIds",
+        "description": "Define a ordem das colunas de um board. Informe os IDs de TODAS as colunas do board na ordem desejada (da esquerda para a direita)."
+      }
+    ]
+  },
+  {
+    "title": "Templates de board",
+    "tools": [
+      {
+        "name": "clicklocal_list_board_templates",
+        "params": "nenhum",
+        "description": "Lista os templates de board (nativos e personalizados) que podem ser usados em clicklocal_create_board."
+      },
+      {
+        "name": "clicklocal_create_board_template",
+        "params": "boardId, name",
+        "description": "Cria um template personalizado a partir da estrutura (colunas) de um board existente."
+      },
+      {
+        "name": "clicklocal_delete_board_template",
+        "params": "templateId",
+        "description": "Exclui um template personalizado. Templates nativos não podem ser excluídos."
+      }
+    ]
+  },
+  {
+    "title": "Cards",
+    "tools": [
+      {
+        "name": "clicklocal_list_cards",
+        "params": "boardId, columnId?, includeArchived?, mode?, fields?, limit?, offset?",
+        "description": "Lista os cards (de topo) de um board, em formato resumido por padrão, com filtro por coluna e paginação. Para buscar por texto, tag, prioridade, prazo ou bloqueio em todos os boards, use clicklocal_search_cards."
+      },
+      {
+        "name": "clicklocal_get_card",
+        "params": "cardId",
+        "description": "Retorna os detalhes de um card: descrição, comentários, subtarefas, tags, prioridade, dependências (blockedBy/blocking), filhos e vínculo com Azure DevOps se houver."
+      },
+      {
+        "name": "clicklocal_create_card",
+        "params": "columnId, title, description?, dueDate?, priority?, tagIds?, tagNames?",
+        "description": "Cria um card numa coluna, já com descrição, prazo, prioridade e tags se quiser. Para vários cards de uma vez, use clicklocal_batch_create_cards."
+      },
+      {
+        "name": "clicklocal_create_child_card",
+        "params": "parentCardId, title, columnId?, description?, dueDate?, priority?, tagIds?, tagNames?",
+        "description": "Cria um card filho de um card existente, com descrição, prazo, prioridade, tags e coluna opcionais (por padrão vai para a coluna do pai). Todo card precisa de descrição: objetivo, contexto, o que fazer e critérios de aceite."
+      },
+      {
+        "name": "clicklocal_update_card",
+        "params": "cardId, title?, description?, columnId?, dueDate?, priority?, archived?",
+        "description": "Atualiza título, descrição, prazo, prioridade, arquivamento ou move o card para outra coluna. Mover um card bloqueado para uma etapa posterior é permitido, mas a resposta traz \"warnings\": avise o usuário."
+      },
+      {
+        "name": "clicklocal_batch_create_cards",
+        "params": "cards",
+        "description": "Cria vários cards numa chamada (até 50), cada um com coluna, título e campos opcionais. Para sub-cards, informe parentCardId. Continua após falhas e devolve o resultado de cada item."
+      },
+      {
+        "name": "clicklocal_batch_update_cards",
+        "params": "updates",
+        "description": "Aplica mudanças a vários cards numa chamada (até 100): mover de coluna, arquivar, prioridade, prazo, adicionar/remover tags. Cada item tem seu cardId e os campos a mudar. Continua após falhas e devolve o resultado (e avisos de bloqueio) de cada item."
+      },
+      {
+        "name": "clicklocal_delete_card",
+        "params": "cardId",
+        "description": "Exclui um card e seus cards filhos (vai para a lixeira, restaurável por 30 dias com clicklocal_restore_trash_item). NUNCA use sem um pedido explícito do usuário para excluir este card; para tirar do caminho, prefira arquivar (clicklocal_update_card com archived: true). Falha se o card estiver vinculado ao Azure DevOps."
+      },
+      {
+        "name": "clicklocal_reorder_cards",
+        "params": "boardId, columnId, orderedCardIds",
+        "description": "Define a ordem dos cards de uma coluna (de cima para baixo). Informe os IDs na ordem desejada; cards de outras colunas do mesmo board informados aqui são movidos para esta coluna. Para reordenar sem perder cards, inclua todos os cards atuais da coluna (veja clicklocal_list_cards)."
+      },
+      {
+        "name": "clicklocal_list_card_activity",
+        "params": "cardId",
+        "description": "Lista o histórico de atividades de um card (criação, movimentações, edições, etc.). \"actor\" diz quem fez: null é o usuário na interface web, senão o agente via MCP."
+      },
+      {
+        "name": "clicklocal_search_cards",
+        "params": "q?, boardId?, columnId?, category?, priority?, tagIds?, tags?, blocked?, due?, parentId?, includeArchived?, sort?, mode?, fields?, limit?, offset?",
+        "description": "Busca cards em todos os boards (ou num só): texto no título, descrição e comentários (\"#12\" ou \"12\" acha pelo ID), tags, coluna, categoria da coluna (todo/doing/done), prioridade, prazo e bloqueio. Resposta resumida e paginada."
+      },
+      {
+        "name": "clicklocal_next_task",
+        "params": "boardId, limit?",
+        "description": "Sugere as próximas tasks de um board: cards em colunas \"todo\", não arquivados e sem bloqueador aberto, por prioridade, depois prazo, depois ordem no board. Também diz quantas estão disponíveis e quantas bloqueadas."
+      }
+    ]
+  },
+  {
+    "title": "Dependências",
+    "tools": [
+      {
+        "name": "clicklocal_list_dependencies",
+        "params": "cardId",
+        "description": "Mostra por quais cards este está bloqueado (blockedBy, com open=true se ainda bloqueia) e quais ele bloqueia (blocking). blocked=true quando há bloqueador aberto (fora de coluna \"done\" e não arquivado)."
+      },
+      {
+        "name": "clicklocal_add_dependency",
+        "params": "cardId, blockerId",
+        "description": "Registra que cardId está bloqueado por blockerId. Recusa ciclos. Bloqueio só avisa: mover um card bloqueado continua permitido."
+      },
+      {
+        "name": "clicklocal_remove_dependency",
+        "params": "cardId, blockerId",
+        "description": "Remove o vínculo \"cardId está bloqueado por blockerId\"."
+      }
+    ]
+  },
+  {
+    "title": "Tags em cards",
+    "tools": [
+      {
+        "name": "clicklocal_attach_tag_to_card",
+        "params": "cardId, tagId",
+        "description": "Associa uma tag existente do board a um card."
+      },
+      {
+        "name": "clicklocal_detach_tag_from_card",
+        "params": "cardId, tagId",
+        "description": "Remove a associação entre uma tag e um card."
+      }
+    ]
+  },
+  {
+    "title": "Subtarefas",
+    "tools": [
+      {
+        "name": "clicklocal_create_subtask",
+        "params": "cardId, title",
+        "description": "Cria uma subtask (checklist item) em um card."
+      },
+      {
+        "name": "clicklocal_update_subtask",
+        "params": "cardId, subtaskId, title?, completed?",
+        "description": "Renomeia e/ou marca como concluída uma subtask."
+      },
+      {
+        "name": "clicklocal_delete_subtask",
+        "params": "cardId, subtaskId",
+        "description": "Exclui uma subtask de um card."
+      },
+      {
+        "name": "clicklocal_reorder_subtasks",
+        "params": "cardId, orderedSubtaskIds",
+        "description": "Define a ordem das subtasks de um card. Informe os IDs de TODAS as subtasks do card na ordem desejada."
+      }
+    ]
+  },
+  {
+    "title": "Comentários",
+    "tools": [
+      {
+        "name": "clicklocal_list_comments",
+        "params": "cardId",
+        "description": "Lista os comentários de um card."
+      },
+      {
+        "name": "clicklocal_add_comment",
+        "params": "cardId, body",
+        "description": "Adiciona um comentário em markdown a um card."
+      },
+      {
+        "name": "clicklocal_update_comment",
+        "params": "cardId, commentId, body",
+        "description": "Edita o conteúdo de um comentário existente."
+      },
+      {
+        "name": "clicklocal_delete_comment",
+        "params": "cardId, commentId",
+        "description": "Exclui um comentário de um card."
+      }
+    ]
+  },
+  {
+    "title": "Horas",
+    "tools": [
+      {
+        "name": "clicklocal_list_time_entries",
+        "params": "cardId",
+        "description": "Lista os registros de tempo (horas) de um card."
+      },
+      {
+        "name": "clicklocal_start_timer",
+        "params": "cardId, stopOthers?",
+        "description": "Inicia o timer de um card (o tempo corre no servidor e aparece ao vivo no board). Só um timer roda por vez: se já houver outro, falha com conflito, a menos que stopOthers seja true."
+      },
+      {
+        "name": "clicklocal_stop_timer",
+        "params": "cardId",
+        "description": "Para o timer em andamento do card e grava a duração. Falha se o card não tiver timer rodando."
+      },
+      {
+        "name": "clicklocal_log_time_entry",
+        "params": "cardId, startedAt, durationMs, note?",
+        "description": "Registra manualmente um período de tempo trabalhado em um card."
+      },
+      {
+        "name": "clicklocal_delete_time_entry",
+        "params": "cardId, timeEntryId",
+        "description": "Exclui um registro de tempo. Falha se as horas já tiverem sido enviadas ao Azure DevOps."
+      },
+      {
+        "name": "clicklocal_update_time_entry",
+        "params": "cardId, timeEntryId, startedAt?, durationMs?, note?",
+        "description": "Edita início, duração e/ou anotação de um registro de tempo manual. Falha se as horas já tiverem sido enviadas ao Azure DevOps."
+      },
+      {
+        "name": "clicklocal_time_report",
+        "params": "from?, to?, groupBy?, boardId?, tagIds?",
+        "description": "Horas registradas num período, agrupadas por dia, board, tag ou card (mesmo relatório da tela Relatórios). Datas no formato YYYY-MM-DD (dias locais, inclusivos)."
+      }
+    ]
+  },
+  {
+    "title": "Lixeira",
+    "tools": [
+      {
+        "name": "clicklocal_list_trash",
+        "params": "nenhum",
+        "description": "Lista boards, colunas e cards excluídos que ainda podem ser restaurados (ficam 30 dias na lixeira), do mais recente ao mais antigo."
+      },
+      {
+        "name": "clicklocal_restore_trash_item",
+        "params": "trashItemId",
+        "description": "Restaura um item da lixeira (board, coluna ou card) com tudo que havia nele: filhos, subtasks, tags, comentários, horas e anexos. Use o id do item da lixeira, não o do card/board."
+      }
+    ]
+  },
+  {
+    "title": "Backup",
+    "tools": [
+      {
+        "name": "clicklocal_backup_snapshot",
+        "params": "nenhum",
+        "description": "Salva agora um backup completo do ClickLocal (banco + anexos) em data/backups (ficam os 10 mais recentes). Use antes de mudanças grandes ou arriscadas em lote."
+      }
+    ]
+  }
+]
